@@ -34,6 +34,9 @@ Column {
   // Signed in to in Online Accounts, but turned down by their server.
   property var refused: []
   signal leftOut(var account)
+  // Removed here, but still signed in to there.
+  property var removed: []
+  signal addedBack(var account)
   signal importRequested(string primaryPassword)
   signal changed(var command)
   signal onlineRequested()
@@ -513,6 +516,41 @@ Column {
           foreground: Theme.urgent
           onClicked: view.leftOut(turnedDown.modelData)
         }
+      }
+    }
+  }
+
+  Repeater {
+    model: view.removed
+
+    Item {
+      id: gone
+      required property var modelData
+      width: view.width
+      height: backButton.height
+
+      Words {
+        anchors.left: parent.left
+        anchors.right: goneState.left
+        anchors.rightMargin: Theme.space(10)
+        anchors.verticalCenter: parent.verticalCenter
+        text: gone.modelData.user
+        color: Qt.darker(view.foreground, 1.6)
+      }
+      Words {
+        id: goneState
+        anchors.right: backButton.left
+        anchors.rightMargin: Theme.space(10)
+        anchors.verticalCenter: parent.verticalCenter
+        text: view.texts.t("kind." + gone.modelData.service.split(" ")[0]) + "  ·  " + view.texts.t("removed")
+        color: Qt.darker(view.foreground, 1.6)
+        font.pixelSize: Theme.caption
+      }
+      Choice {
+        id: backButton
+        anchors.right: parent.right
+        text: view.texts.t("addBack")
+        onClicked: view.addedBack(gone.modelData)
       }
     }
   }

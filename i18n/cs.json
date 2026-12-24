@@ -171,5 +171,8 @@
     "other": "%1 událostí"
   },
   "notify.more": "a ještě %1",
-  "error.no-thunderbird": "Thunderbird s kalendáři nebyl nalezen"
+  "error.no-thunderbird": "Thunderbird s kalendáři nebyl nalezen",
+  "removed": "Odebráno",
+  "addBack": "Vrátit",
+  "error.already-here": "Všechny jeho kalendáře už tu jsou přes jiný účet"
 }

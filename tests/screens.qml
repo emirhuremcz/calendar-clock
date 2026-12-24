@@ -32,7 +32,7 @@ Window {
     Row {
       x: 20; y: 20; spacing: 40
       Repeater {
-        model: [{ openKind: "account", openId: "example.com", adding: "choose", missing: ["vdirsyncer"] }, { openKind: "calendar", openId: "w", asking: "color", adding: "ics" }]
+        model: [{ openKind: "account", openId: "example.com", adding: "choose", missing: ["vdirsyncer"], removed: [{ service: "google", user: "old@example.com" }] }, { openKind: "calendar", openId: "w", asking: "color", adding: "ics" }]
         App.CalendarsView {
           id: calendars
           required property var modelData

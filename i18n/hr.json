@@ -171,5 +171,8 @@
     "other": "%1 događaja"
   },
   "notify.more": "još %1",
-  "error.no-thunderbird": "Thunderbird s kalendarima nije pronađen"
+  "error.no-thunderbird": "Thunderbird s kalendarima nije pronađen",
+  "removed": "Uklonjen",
+  "addBack": "Vrati",
+  "error.already-here": "Svi njegovi kalendari su već ovdje, preko drugog računa"
 }

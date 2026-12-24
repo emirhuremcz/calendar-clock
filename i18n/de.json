@@ -163,5 +163,8 @@
     "other": "%1 Termine"
   },
   "notify.more": "+%1 weitere",
-  "error.no-thunderbird": "Kein Thunderbird mit Kalendern gefunden"
+  "error.no-thunderbird": "Kein Thunderbird mit Kalendern gefunden",
+  "removed": "Entfernt",
+  "addBack": "Wieder hinzufügen",
+  "error.already-here": "Alle Kalender sind schon über ein anderes Konto hier"
 }

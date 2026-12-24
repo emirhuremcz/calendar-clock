@@ -502,7 +502,7 @@ def main(argv):
         log(f"{failed} events could not be read")
     for event in events:
         del event["alarms"]
-    json.dump({"error": "", "calendars": calendars, "all": overview(), "refused": store.load_online()["refused"], "events": events, "failed": failed}, sys.stdout)
+    json.dump({"error": "", "calendars": calendars, "all": overview(), "refused": store.load_online()["refused"], "leftOut": store.load_online()["leftOut"], "events": events, "failed": failed}, sys.stdout)
     return 0
 
 

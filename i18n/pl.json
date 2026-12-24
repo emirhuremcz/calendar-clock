@@ -179,5 +179,8 @@
     "other": "%1 wydarzeń"
   },
   "notify.more": "i jeszcze %1",
-  "error.no-thunderbird": "Nie znaleziono Thunderbirda z kalendarzami"
+  "error.no-thunderbird": "Nie znaleziono Thunderbirda z kalendarzami",
+  "removed": "Usunięte",
+  "addBack": "Przywróć",
+  "error.already-here": "Wszystkie jego kalendarze są już tutaj, przez inne konto"
 }

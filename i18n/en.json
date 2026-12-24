@@ -171,5 +171,8 @@
     "other": "%1 events"
   },
   "notify.more": "+%1 more",
-  "error.no-thunderbird": "No Thunderbird with calendars was found"
+  "error.no-thunderbird": "No Thunderbird with calendars was found",
+  "removed": "Removed",
+  "addBack": "Add back",
+  "error.already-here": "All its calendars are here already, through another account"
 }

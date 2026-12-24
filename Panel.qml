@@ -95,6 +95,7 @@ Panel {
   property bool eventsStale: false
   property var allCalendars: []
   property var refusedAccounts: []
+  property var removedAccounts: []
   readonly property var writableCalendars: allCalendars.filter(function(entry) { return entry.canWrite })
   // The worst thing to say about the calendars, or nothing.
   readonly property string trouble: {
@@ -165,6 +166,7 @@ Panel {
     root.eventsByDay = Events.byDay(data.events)
     root.allCalendars = data.all
     root.refusedAccounts = data.refused
+    root.removedAccounts = data.leftOut
   }
 
   function showMonth() {
@@ -1297,6 +1299,14 @@ Panel {
             refused: root.refusedAccounts
             onLeftOut: function(account) {
               root.changeCalendars(["leave-out"], JSON.stringify({ service: account.service, user: account.user }), function(answer) { calendarsView.tell(answer, "") })
+            }
+            removed: root.removedAccounts
+            onAddedBack: function(account) {
+              root.changeCalendars(["add-back"], JSON.stringify({ service: account.service, user: account.user }), function(answer) {
+                var count = answer.error ? 0 : answer.calendars.length
+                calendarsView.tell(answer, strings.tn("added", count).arg(Commons.I18n.formatNumber(count)))
+                if (!answer.error) root.syncCalendars(0)
+              })
             }
             onLinkEntered: function(url) {
               root.changeCalendars(["add"], JSON.stringify({ url: url }), function(answer) {

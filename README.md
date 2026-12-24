@@ -39,7 +39,7 @@ Click the clock, then the gear, then **Add account**.
 | Thunderbird | Imports its calendars and the logins of its CalDAV ones |
 
 Accounts already in GNOME Online Accounts with **Calendar** switched on **are added by themselves**. Switch off
-Calendar there, or remove the account here, if you do not want one. **Contacts**, switched on there too, feeds the
+Calendar there, or remove the account here, if you do not want one; **Add back** under the gear undoes that. **Contacts**, switched on there too, feeds the
 suggestions for guests.
 
 Tried with Google, a private Microsoft account, Nextcloud, Infomaniak and Seznam. The others should work the same way;

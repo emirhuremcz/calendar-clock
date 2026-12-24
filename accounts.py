@@ -10,6 +10,8 @@
                                        Accounts, or open its window for one
     accounts.py pick-up                add what was signed in to there since, without
                                        a window; what was removed here stays away
+    accounts.py add-back               {"service", "user"} on stdin: bring one that was
+                                       removed here back
     accounts.py leave-out              {"service", "user"} on stdin: a refused account
                                        is not asked for again
     accounts.py sign-in ID             open that window to sign in again
@@ -406,11 +408,14 @@ def online_key(entry):
 
 
 def add_online():
-    """The accounts that are signed in to but not here yet. With none, the accounts
-    window opens and this waits for one."""
+    """The accounts that are signed in to but not here yet, apart from those removed
+    here. With none, the accounts window opens and this waits for one."""
     def new():
         here = {online_key(e) for e in load_config()["calendars"] if store.online(e)}
-        return sorted(set(online.signed_in()) - here)
+        there = online.signed_in()
+        with taking():
+            left_out = {(n["service"], n["user"]) for n in forget_gone(there)["leftOut"]}
+        return sorted(set(there) - here - left_out)
 
     keys, waited = new(), False
     if not keys:
@@ -451,6 +456,11 @@ def take(key):
     if reason is not None and str(reason) == "no-answer":
         return found, reason
     was = {name: [n for n in notes[name] if (n["service"], n["user"]) != key] for name in notes}
+    if reason is None and not any(online_key(e) == key for e in load_config()["calendars"]):
+        # Nothing of its own to show. Kept aside, or it would be asked for again and again.
+        was["leftOut"].append({"service": key[0], "user": key[1]})
+        store.save_online(was)
+        return [], Unusable("already-here")
     if reason is None:
         if was != notes:
             tried(key, "")
@@ -479,6 +489,15 @@ def tried(key, value=None):
     subprocess.run(["secret-tool", *command, *attributes], input=value.encode(), timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def forget_gone(there):
+    """What is gone from Online Accounts is forgotten, so signing in anew counts as new."""
+    notes = store.load_online()
+    kept = {name: [n for n in notes[name] if (n["service"], n["user"]) in there] for name in notes}
+    if kept != notes:
+        store.save_online(kept)
+    return kept
+
+
 def pick_up():
     """New accounts in Online Accounts, without being asked."""
     try:
@@ -487,11 +506,7 @@ def pick_up():
         return []  # not installed, or not running
     added, refused = [], []
     with taking():
-        notes = store.load_online()
-        # What is gone from there is forgotten, so signing in anew counts as new.
-        kept = {name: [n for n in notes[name] if (n["service"], n["user"]) in there] for name in notes}
-        if kept != notes:
-            store.save_online(kept)
+        kept = forget_gone(there)
         left_out = {(n["service"], n["user"]) for n in kept["leftOut"]}
         failed = {(n["service"], n["user"]) for n in kept["refused"]}
         here = {online_key(e) for e in load_config()["calendars"] if store.online(e)}
@@ -500,15 +515,23 @@ def pick_up():
                 continue
             found, reason = take(key)
             added += found
-            if reason is not None and str(reason) != "no-answer":
+            if reason is not None and str(reason) not in ("no-answer", "already-here"):
                 refused.append(key[1])
     for title, text in ([(words.t("notify.account"), words.t("added", count=len(added)))] if added else []) + [(words.t("notify.signIn"), html.escape(user, quote=False)) for user in refused]:
         system.notify(title, text)
     return added
 
 
+def add_back(key):
+    with taking():
+        found, reason = take(key)
+    if reason is not None:
+        raise reason
+    return found
+
+
 def leave_out(key):
-    """Not picked up by itself any more; asking for it brings it back."""
+    """Not picked up by itself any more; add_back() brings it back."""
     with taking():
         notes = store.load_online()
         notes = {name: [n for n in notes[name] if (n["service"], n["user"]) != key] for name in notes}
@@ -551,6 +574,12 @@ def take_microsoft(user):
     return added
 
 
+def elsewhere(config, place, key):
+    """Whether another online account shows this very calendar already, as when a family
+    shares one. The one that was first keeps it."""
+    return any(store.online(e) and online_key(e) != key and same_calendar(e.get("url", "")) == same_calendar(place) for e in config["calendars"])
+
+
 def take_google(user):
     """Take over the account's calendars. One that was read from Thunderbird until
     now stays the same entry and gets its server."""
@@ -573,7 +602,9 @@ def take_google(user):
     for place, name, color, writable in found:
         old = next((e for e in config["calendars"] if e.get("auth") == "google" and e.get("user") == user
                     and same_calendar(e["url"]) == same_calendar(place)), None)
-        old = old or next((e for e in config["calendars"] if e["id"] == imported.get(same_calendar(place)) and e.get("auth") != "google"), None)
+        old = old or next((e for e in config["calendars"] if e["id"] == imported.get(same_calendar(place)) and not store.online(e)), None)
+        if old is None and elsewhere(config, place, ("google", user)):
+            continue
         entry = old or {"id": "own-" + uuid.uuid4().hex, "name": name or user, "enabled": True,
                         "color": color if re.fullmatch(r"#[0-9a-fA-F]{6}", color) else COLORS[len(config["calendars"]) % len(COLORS)]}
         entry |= {"source": "caldav", "account": "Google", "auth": "google", "url": place, "user": user, "writable": writable,
@@ -686,7 +717,9 @@ def add_server(url, user, password, account=None, where=""):
     for place, name, color, writable in found:
         # One calendar is shown once, whichever way it was added before.
         old = next((e for e in config["calendars"] if "url" in e and same_calendar(e["url"]) == same_calendar(place)
-                    and (e.get("user") == user or where and not store.online(e))), None)
+                    and (online_key(e) == (where, user) or not store.online(e) and (where or e.get("user") == user) or not where and e.get("user") == user)), None)
+        if old is None and elsewhere(config, place, (where, user)):
+            continue
         if old and store.online(old) and not where:
             added.append(old)
             continue
@@ -986,9 +1019,9 @@ def main(argv):
             result = add_online()
         elif argv[1:] == ["pick-up"]:
             result = pick_up()
-        elif argv[1:] == ["leave-out"]:
+        elif argv[1:] in (["leave-out"], ["add-back"]):
             fields = json.loads(secret())
-            result = leave_out((str(fields["service"]), str(fields["user"])))
+            result = (add_back if argv[1] == "add-back" else leave_out)((str(fields["service"]), str(fields["user"])))
         elif len(argv) == 3 and argv[1] == "sign-in":
             result = sign_in_again(argv[2])
         elif len(argv) == 3 and argv[1] == "find":

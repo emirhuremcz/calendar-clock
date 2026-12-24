@@ -18,7 +18,7 @@ class Online(unittest.TestCase):
         def call(path, interface, method, *arguments):
             return [self.goa] if method == "GetManagedObjects" else self.token
         for p in (mock.patch.object(online, "call", call), mock.patch.object(store, "CONFIG", self.t / "c.json"), mock.patch.object(store, "STATE", self.t / "s"),
-                  mock.patch.object(store, "DATA", self.t / "d"), mock.patch.object(events, "THUNDERBIRD", self.t), mock.patch.object(accounts.subprocess, "run"),
+                  mock.patch.object(store, "DATA", self.t / "d"), mock.patch.object(events, "THUNDERBIRD", self.t), mock.patch.object(online.subprocess, "Popen", side_effect=AssertionError("a real window")), mock.patch.object(accounts.subprocess, "run"),
                   mock.patch.object(accounts.Server, "principal", lambda *a: "p"), mock.patch.object(accounts.Server, "link", lambda *a: ("h", {})),
                   mock.patch.object(accounts.Server, "calendars", lambda *a: self.found), mock.patch.object(accounts.Server, "identity", lambda *a: ("ja@gmail.com", True))):
             p.start(); self.addCleanup(p.stop)
@@ -84,7 +84,7 @@ class Online(unittest.TestCase):
         accounts.rename_account("g", "Opet"); accounts.remove_account("g")
         config = store.load_config()
         self.assertEqual(([c["name"] for c in config["calendars"]], config["accountNames"]), (["moj", "Kuća"], {}))
-        self.assertEqual(len(accounts.add_online()), 2)  # comes back only when asked for
+        self.assertEqual(accounts.pick_up(), []); self.assertEqual(len(accounts.add_back(("google", "ja@gmail.com"))), 2)  # comes back only when asked for
 
     def test_webdav_takes_over_a_calendar_of_ours(self):
         store.save_config({"accountNames": {"caldav dav.example.cz u": "Posao"}, "calendars": [
@@ -135,12 +135,34 @@ class Online(unittest.TestCase):
             # Removed here: stays away until asked for, or signed in to anew.
             accounts.remove_account(store.load_config()["calendars"][0]["id"])
             self.assertEqual((accounts.pick_up(), store.load_config()["calendars"]), ([], []))
-            self.assertEqual(len(accounts.add_online()), 1); self.assertEqual(store.load_online()["leftOut"], [])
+            with mock.patch.object(online, "wait_in_window", side_effect=online.SignInError("cancelled")): self.assertEqual(self.code(accounts.add_online), "cancelled")  # opens the window for another one
+            self.assertEqual(store.load_online()["leftOut"], [{"service": "webdav d.cz", "user": "ja"}])
+            self.assertEqual(len(accounts.add_back(("webdav d.cz", "ja"))), 1); self.assertEqual(store.load_online()["leftOut"], [])
             accounts.remove(store.load_config()["calendars"][0]["id"]); there, self.goa = self.goa, {}
             accounts.pick_up(); self.goa = there; self.assertEqual(len(accounts.pick_up()), 1)
             self.token = ["kriva"]; self.goa = {"/2": goa("on", "webdav", url="https://d.cz/")}; accounts.pick_up(); accounts.leave_out(("webdav d.cz", "on"))
             self.assertEqual((accounts.pick_up(), store.load_online()["refused"]), ([], []))
         with mock.patch.object(online, "call", lambda *a: None): self.assertEqual(accounts.pick_up(), [])
+
+    def test_nothing_is_there_twice(self):
+        family, mine, yours = (f"https://apidata.googleusercontent.com/caldav/v2/{n}/events/" for n in ("obitelj%40group", "ja%40gmail.com", "ti%40gmail.com"))
+        self.goa = {"/1": goa("ja@gmail.com")}; self.found = [(mine, "Ja", "", True), (family, "Obitelj", "", True)]; self.assertEqual(len(accounts.pick_up()), 2)
+        ids = lambda: [(c["name"], c["user"]) for c in store.load_config()["calendars"]]
+        # A second account sharing one calendar brings only its own.
+        self.goa["/2"] = goa("ti@gmail.com"); self.found = [(yours, "Ti", "", True), (family.replace("%40", "@"), "Obitelj", "", False)]
+        self.assertEqual(len(accounts.pick_up()), 1); self.assertEqual(ids(), [("Ja", "ja@gmail.com"), ("Obitelj", "ja@gmail.com"), ("Ti", "ti@gmail.com")])
+        # Twice in a row, or from two screens at once.
+        yours_id = store.load_config()["calendars"][2]["id"]; accounts.remove_account(yours_id); before = ids()
+        accounts.add_back(("google", "ti@gmail.com")); accounts.add_back(("google", "ti@gmail.com")); accounts.pick_up()
+        self.assertEqual(ids(), before + [("Ti", "ti@gmail.com")]); self.assertEqual(store.load_online()["leftOut"], [])
+        # Nothing of its own: said once when asked, and not looked at over and over.
+        self.goa["/3"] = goa("on@gmail.com"); self.found = [(family, "Obitelj", "", True)]; accounts.subprocess.run.reset_mock()
+        self.assertEqual(accounts.pick_up(), []); self.assertFalse(any(c[0][0][0].startswith("omarchy") for c in accounts.subprocess.run.call_args_list))
+        with mock.patch.object(accounts, "take_online", side_effect=AssertionError): self.assertEqual(accounts.pick_up(), [])
+        with self.assertRaises(accounts.Unusable) as no: accounts.add_back(("google", "on@gmail.com"))
+        self.assertEqual((str(no.exception), len(ids())), ("already-here", 3))
+        # Once the first account is gone, the shared one can come from the other.
+        accounts.remove_account(store.load_config()["calendars"][0]["id"]); self.assertEqual(len(accounts.add_back(("google", "on@gmail.com"))), 1); self.assertEqual(ids()[-1], ("Obitelj", "on@gmail.com"))
 
     def test_packages(self):
         with mock.patch.object(packages.shutil, "which", lambda n: None if n == "vdirsyncer" else n): self.assertEqual(packages.missing(), ["vdirsyncer"])

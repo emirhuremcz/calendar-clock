@@ -163,5 +163,8 @@
     "other": "%1 eventi"
   },
   "notify.more": "+%1 altri",
-  "error.no-thunderbird": "Nessun Thunderbird con calendari trovato"
+  "error.no-thunderbird": "Nessun Thunderbird con calendari trovato",
+  "removed": "Rimosso",
+  "addBack": "Ripristina",
+  "error.already-here": "Tutti i suoi calendari sono già qui, tramite un altro account"
 }

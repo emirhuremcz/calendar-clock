@@ -181,5 +181,8 @@
   "notify.more": "ещё %1",
   "remind.minutes": "%1 мин",
   "remind.hours": "%1 ч",
-  "error.no-thunderbird": "Thunderbird с календарями не найден"
+  "error.no-thunderbird": "Thunderbird с календарями не найден",
+  "removed": "Убрана",
+  "addBack": "Вернуть",
+  "error.already-here": "Все её календари уже здесь, через другую учётную запись"
 }

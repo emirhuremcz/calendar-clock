@@ -265,7 +265,7 @@ function pickGuest(value, cursor, email) {
 function continueGuests(done, value) {
   if (done !== "" && value.length > done.length && value.slice(0, done.length) === done) {
     var rest = value.slice(done.length)
-    return /^\s*[,;]/.test(rest) ? value : done + ", " + rest.replace(/^\s+/, "")
+    if (!/^\s*[,;]/.test(rest)) return done + ", " + rest.replace(/^\s+/, "")
   }
   return value.replace(/([^\s@,;]+@[^\s@,;]+\.[^\s@,;]+)\s$/, "$1, ")
 }

@@ -1,0 +1,37 @@
+#!/bin/bash
+# calendar-clock toggle|show|hide|agenda   the window; starts the program when it is not running
+# calendar-clock start|stop|status         the program in the background, for syncing and reminders
+# calendar-clock autostart on|off          start it with a desktop that reads ~/.config/autostart
+set -u
+here=${CALENDAR_CLOCK_HOME:-/usr/share/calendar-clock}
+[[ -f $here/shell.qml ]] || here=${XDG_DATA_HOME:-$HOME/.local/share}/calendar-clock-app
+[[ -f $here/shell.qml ]] || { echo "calendar-clock: its files were not found" >&2; exit 1; }
+entry=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/calendar-clock.desktop
+
+ask() { quickshell -p "$here" ipc call calendar "$1" >/dev/null 2>&1; }
+health() { quickshell -p "$here" ipc call calendar health 2>/dev/null | grep -xE "ok|broken"; }
+running() { health >/dev/null; }
+start() {
+  running && return
+  quickshell -p "$here" -d >/dev/null 2>&1
+  for ((i = 0; i < 50; i++)); do running && return; sleep 0.1; done
+  echo "calendar-clock: it did not start; see: quickshell -p $here" >&2
+  return 1
+}
+
+case ${1:-toggle} in
+toggle) if running; then ask toggle; else start && ask present; fi ;;
+show) start && ask present ;;
+agenda) start && ask agenda ;;
+hide) ask dismiss ;;
+start) start ;;
+stop) quickshell -p "$here" kill >/dev/null 2>&1 ;;
+status) health || { echo stopped; exit 1; } ;;
+autostart)
+  case ${2:-} in
+  on) mkdir -p "${entry%/*}" && printf '[Desktop Entry]\nType=Application\nName=Calendar Clock\nExec=calendar-clock start\nNoDisplay=true\n' >"$entry" ;;
+  off) rm -f "$entry" ;;
+  *) echo "calendar-clock autostart on|off" >&2; exit 2 ;;
+  esac ;;
+*) sed -n '2,4s/^# //p' "$0"; [[ $1 == -h || $1 == --help ]] || exit 2 ;;
+esac

@@ -47,7 +47,7 @@ ToolTip {
             wrapMode: Text.Wrap
             elide: Text.ElideRight
             maximumLineCount: 2
-            color: Qt.darker(tip.panelForeground, 1.4)
+            color: Theme.faint(tip.panelForeground, 1.4)
             font.family: tip.fontFamily
             font.pixelSize: Theme.caption
           }
@@ -75,7 +75,7 @@ ToolTip {
       textFormat: Text.PlainText
       text: tip.texts ? tip.texts.tn("more", tip.events.length - tip.limit)
         .arg(Theme.number(tip.events.length - tip.limit)) : ""
-      color: Qt.darker(tip.panelForeground, 1.4)
+      color: Theme.faint(tip.panelForeground, 1.4)
       font.family: tip.fontFamily
       font.pixelSize: Theme.caption
     }

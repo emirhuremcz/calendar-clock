@@ -20,7 +20,7 @@ Column {
     visible: view.events.length === 0
     textFormat: Text.PlainText
     text: view.texts.t("noEvents")
-    color: Qt.darker(view.foreground, 1.5)
+    color: Theme.faint(view.foreground, 1.5)
     font.family: view.fontFamily
     font.pixelSize: Theme.body
   }
@@ -73,7 +73,7 @@ Column {
           maximumLineCount: 1
           text: [Events.timeLabel(row.modelData, view.dayKey, view.texts.t("allDay")), row.calendar.name,
             Events.shortText(row.modelData.location, 80)].filter(function(part) { return part !== "" }).join("  ·  ")
-          color: Qt.darker(view.foreground, 1.5)
+          color: Theme.faint(view.foreground, 1.5)
           font.family: view.fontFamily
           font.pixelSize: Theme.caption
         }

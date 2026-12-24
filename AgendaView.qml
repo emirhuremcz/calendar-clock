@@ -18,7 +18,7 @@ Column {
   signal picked(var event)
   signal daysChosen(int days)
 
-  readonly property color faint: Qt.darker(foreground, 1.5)
+  readonly property color faint: Theme.faint(foreground, 1.5)
   readonly property var rows: todayKey === "" ? [] : Events.agenda(eventsByDay, todayKey, days, Qt.formatTime(now, "HH:mm"))
 
   spacing: Theme.space(12)

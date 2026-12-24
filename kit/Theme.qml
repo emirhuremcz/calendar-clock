@@ -21,5 +21,6 @@ QtObject {
   function duration(ms) { return Style.duration(ms) }  // 0 with animations off
   function hoverFill(foreground) { return Style.hoverFillFor(foreground, Commons.Color.accent) }
   function selectionFill(foreground) { return Style.selectionFillFor(foreground, Commons.Color.accent) }
+  function faint(color, by) { return Qt.darker(color, by) }  // quieter words
   function number(value) { return Commons.I18n.formatNumber(value) }
 }

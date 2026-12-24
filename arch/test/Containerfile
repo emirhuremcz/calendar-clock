@@ -1,0 +1,7 @@
+# A plain Arch with nothing of Omarchy: what the README asks for, and what the test needs.
+FROM docker.io/library/archlinux:latest
+RUN pacman -Syu --noconfirm --needed quickshell vdirsyncer python-dateutil python-requests libsecret libnotify gnome-online-accounts-gtk \
+ && pacman -S --noconfirm --needed sway foot grim jq mesa gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk wtype bc python-pywayland wlr-protocols wayland pkgconf ttf-dejavu radicale openssl python-cryptography mako \
+ && pacman -Scc --noconfirm
+RUN sed -i '/^NoExtract/d' /etc/pacman.conf && pacman -S --noconfirm glibc >/dev/null 2>&1 && printf 'en_US.UTF-8 UTF-8\nhr_HR.UTF-8 UTF-8\nde_DE.UTF-8 UTF-8\n' >> /etc/locale.gen && locale-gen >/dev/null
+RUN setcap -r /usr/bin/sway && useradd -m ana

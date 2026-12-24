@@ -201,7 +201,7 @@ Column {
     height: Theme.controlHeight
     verticalAlignment: Text.AlignVCenter
     textFormat: Text.PlainText
-    color: Qt.darker(form.foreground, 1.5)
+    color: Theme.faint(form.foreground, 1.5)
     font.family: form.fontFamily
     font.pixelSize: Theme.bodySmall
   }
@@ -413,7 +413,7 @@ Column {
           if (form.original.locked === "invited" && form.original.organizer) parts.unshift(form.texts.t("invitedBy").arg(form.original.organizer))
           return parts.join("  ·  ")
         }
-        color: Qt.darker(form.foreground, 1.5)
+        color: Theme.faint(form.foreground, 1.5)
         font.family: form.fontFamily
         font.pixelSize: Theme.caption
       }
@@ -509,7 +509,7 @@ Column {
         + (form.oldGuests.length > 0 ? " " + form.texts.tn("askInvite", form.oldGuests.length).arg(Theme.number(form.oldGuests.length)) : "")
       : code !== "" ? form.texts.t("error." + code)
       : form.existing && form.original.rrule !== "" ? form.texts.t("seriesNote") : ""
-    color: form.waiting !== null || form.confirming || form.error !== "" ? Theme.urgent : Qt.darker(form.foreground, 1.4)
+    color: form.waiting !== null || form.confirming || form.error !== "" ? Theme.urgent : Theme.faint(form.foreground, 1.4)
     font.family: form.fontFamily
     font.pixelSize: Theme.bodySmall
   }

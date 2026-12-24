@@ -1,0 +1,10 @@
+#!/bin/bash
+# build FOLDER: put the program together there, the shared files and what is plain Arch's own
+set -euo pipefail
+to=${1:?a folder is needed}; from=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$to/kit"
+for file in "$from"/*.py; do [[ ${file##*/} == system.py ]] || cp "$file" "$to/"; done
+cp "$from"/{AgendaView,CalendarsView,DayView,EventForm,EventsToolTip,GreenSwitch,Helper,WallClock}.qml "$from"/{Events,Model}.js "$from/windows-zones.json" "$from/LICENSE" "$to/"
+cp -r "$from/i18n" "$to/"
+cp "$from"/arch/{shell,Main,Words}.qml "$from/arch/system.py" "$to/"
+cp "$from"/arch/kit/* "$to/kit/"

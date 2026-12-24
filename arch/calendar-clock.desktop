@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar Clock
+Comment=Your calendars in a small window
+Exec=calendar-clock toggle
+Icon=x-office-calendar
+Categories=Office;Calendar;
+Keywords=calendar;agenda;events;

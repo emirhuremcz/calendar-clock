@@ -1,0 +1,8 @@
+#!/bin/bash
+# run [look]: the whole program in a plain Arch container; pictures go to the folder in OUT
+set -euo pipefail
+src=$(cd "$(dirname "$0")/../.." && pwd); out=${OUT:-$(mktemp -d)}; chmod 777 "$out"
+podman build -q -t calendar-clock-arch -f "$src/arch/test/Containerfile" "$src/arch/test" >/dev/null
+podman run --rm --network none -e DAY -e SAVE -e EVENT -e GEAR -e TEST_LANG -e TEST_DESKTOP -v "$src:/src:ro" -v "$out:/out" calendar-clock-arch bash -c '
+  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /srv/key.pem -out /srv/cert.pem 2>/dev/null
+  chmod 644 /srv/key.pem; trust anchor /srv/cert.pem; exec timeout 80 su ana -c "dbus-run-session -- /src/arch/test/in-container '"${1:-}"' 2>>/out/noise.log"' && echo "all right, pictures in $out"

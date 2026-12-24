@@ -254,7 +254,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           text: view.texts.t("kind." + group.modelData.kind)
             + (group.modelData.on ? "  ·  " + view.texts.t(group.modelData.trouble === "" ? "ok" : "short." + group.modelData.trouble) : "")
-          color: group.modelData.trouble !== "" ? Theme.urgent : Qt.darker(view.foreground, 1.6)
+          color: group.modelData.trouble !== "" ? Theme.urgent : Theme.faint(view.foreground, 1.6)
           font.pixelSize: Theme.caption
         }
       }
@@ -263,7 +263,7 @@ Column {
         visible: group.opened && group.modelData.user !== "" && group.modelData.user !== group.modelData.name
         width: parent.width
         text: group.modelData.user
-        color: Qt.darker(view.foreground, 1.6)
+        color: Theme.faint(view.foreground, 1.6)
         font.pixelSize: Theme.caption
       }
 
@@ -393,7 +393,7 @@ Column {
                   : entry.modelData.pending ? view.texts.t("status.pending")
                   : entry.modelData.offline ? view.texts.t("thunderbird")
                   : entry.modelData.enabled && !entry.modelData.canWrite ? view.texts.t("readOnly") : ""
-                color: trouble !== "" ? Theme.urgent : Qt.darker(view.foreground, 1.6)
+                color: trouble !== "" ? Theme.urgent : Theme.faint(view.foreground, 1.6)
                 font.pixelSize: Theme.caption
               }
             }
@@ -535,7 +535,7 @@ Column {
         anchors.rightMargin: Theme.space(10)
         anchors.verticalCenter: parent.verticalCenter
         text: gone.modelData.user
-        color: Qt.darker(view.foreground, 1.6)
+        color: Theme.faint(view.foreground, 1.6)
       }
       Words {
         id: goneState
@@ -543,7 +543,7 @@ Column {
         anchors.rightMargin: Theme.space(10)
         anchors.verticalCenter: parent.verticalCenter
         text: view.texts.t("kind." + gone.modelData.service.split(" ")[0]) + "  ·  " + view.texts.t("removed")
-        color: Qt.darker(view.foreground, 1.6)
+        color: Theme.faint(view.foreground, 1.6)
         font.pixelSize: Theme.caption
       }
       Choice {
@@ -606,7 +606,7 @@ Column {
       wrapMode: Text.Wrap
       textFormat: Text.PlainText
       text: view.busy ? view.texts.t("working") : view.signingIn && view.adding === "choose" ? view.texts.t("onlineAccountsHint") : view.notice
-      color: view.noticeIsError && !view.busy ? Theme.urgent : Qt.darker(view.foreground, 1.4)
+      color: view.noticeIsError && !view.busy ? Theme.urgent : Theme.faint(view.foreground, 1.4)
       font.family: view.fontFamily
       font.pixelSize: Theme.caption
     }

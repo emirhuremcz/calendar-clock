@@ -15,5 +15,6 @@ QtObject {
   function duration(ms) { return ms }
   function hoverFill(foreground) { return Qt.alpha(foreground, 0.12) }
   function selectionFill(foreground) { return Qt.alpha(accent, 0.4) }
+  function faint(color, by) { return Qt.darker(color, by) }
   function number(value) { return String(value) }
 }

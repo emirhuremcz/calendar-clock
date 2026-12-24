@@ -238,7 +238,8 @@ Column {
       margins: Theme.space(4)
       padding: Theme.space(8)
       focus: false
-      closePolicy: Controls.Popup.NoAutoClose
+      closePolicy: Controls.Popup.CloseOnPressOutsideParent  // a press beside it closes it, one in the field does not
+      onClosed: helped.dismissed = true
       visible: helped.activeFocus && !helped.readOnly && !helped.dismissed && form.visible
       background: Rectangle { radius: Theme.cornerRadius; color: Theme.background; border.width: 1; border.color: Qt.alpha(form.foreground, 0.3) }
     }

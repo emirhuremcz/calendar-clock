@@ -38,6 +38,9 @@ until_there() { for i in {1..40}; do [[ $(server "$1") == "$2" ]] && break; slee
 # As a person would: open, click a day in the middle of the month, type, save.
 calendar-clock show; sleep 2.5; shot 2-month
 click ${DAY:-587 309} 1; shot 3-form
+under() { grim -g "490,230 200x150" - | md5sum; }; plain=$(under); click 540 165 0.7; open=$(under); click 400 370 0.7; beside=$(under)
+click 540 165 0.7; again=$(under); click 650 165 0.7; time=$(under); click 400 370 0.7
+is "a click beside the small month or the times closes them, and only them" "$([[ $plain != "$open" ]] && echo opened) $([[ $beside == "$plain" ]] && echo closed) $([[ $again == "$open" ]] && echo again) $([[ $time != "$plain" && $(under) == "$plain" ]] && echo times) $(window)" "opened closed again times event"
 click 540 165 0.7; shot 3b-date; click 591 363 0.5; click 650 165 0.7; shot 3c-time; click 660 300 0.5; click 650 209 0.7; shot 3d-end; click 660 340 0.5; shot 3e-picked; click 640 84 0.4
 type "Dentist"; click ${SAVE:-876 538} 1.5; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; is "on the day and at the time picked" "$(grep -rhE "^DT(START|END)" ~/dav --include="*.ics" | grep -oE "2026[0-9T]+" | paste -sd " ")" "20261230T090000 20261230T103000"; shot 4-saved
 click ${PICKED:-657 309} 1; shot 5-day; click ${EVENT:-640 92} 1.2; click 700 84 0.3; type -M ctrl -k a -m ctrl; type "Moved"; type -M ctrl -k Return -m ctrl; sleep 1.2; shot 5b-changed; until_there "SUMMARY:Moved" 1 "a change reaches the server"

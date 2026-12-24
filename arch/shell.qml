@@ -12,8 +12,9 @@ ShellRoot {
 
   property bool open: false
   readonly property var settings: { try { var found = JSON.parse(file.text() || "{}"); return found && typeof found === "object" && !Array.isArray(found) ? found : ({}) } catch (e) { return ({}) } }
-  readonly property string side: ["left", "right"].indexOf(settings.position) >= 0 ? settings.position : "center"
-  readonly property bool atBottom: settings.edge === "bottom"
+  // Where the clock usually is: in KDE's panel at the bottom right, elsewhere in the middle of a bar on top.
+  readonly property string side: ["left", "center", "right"].indexOf(settings.position) >= 0 ? settings.position : Theme.kde ? "right" : "center"
+  readonly property bool atBottom: ["top", "bottom"].indexOf(settings.edge) >= 0 ? settings.edge === "bottom" : Theme.kde
 
   function change(name, value) {
     var next = Object.assign({}, settings)

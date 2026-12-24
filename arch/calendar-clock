@@ -3,6 +3,7 @@
 #   toggle top|bottom left|center|right    the same, at that place
 # calendar-clock start|stop|status         the program in the background, for syncing and reminders
 # calendar-clock autostart on|off          start it with a desktop that reads ~/.config/autostart
+# calendar-clock calendars|list|get|add|edit|delete|sync   events from the command line; each knows --help
 set -u
 here=${CALENDAR_CLOCK_HOME:-/usr/share/calendar-clock}
 [[ -f $here/shell.qml ]] || here=${XDG_DATA_HOME:-$HOME/.local/share}/calendar-clock-app
@@ -21,6 +22,7 @@ start() {
 }
 
 case ${1:-toggle} in
+calendars | list | get | add | edit | delete | sync) exec /usr/bin/python3 -B "$here/cli.py" "$@" ;;
 toggle)
   if running; then was=toggle; else start || exit 1; was=present; fi
   [[ $# -lt 3 ]] || ask put "$2" "$3"
@@ -37,5 +39,5 @@ autostart)
   off) rm -f "$entry" ;;
   *) echo "calendar-clock autostart on|off" >&2; exit 2 ;;
   esac ;;
-*) sed -n '2,5s/^# //p' "$0"; [[ $1 == -h || $1 == --help ]] || exit 2 ;;
+*) sed -n '2,6s/^# //p' "$0"; [[ $1 == -h || $1 == --help ]] || exit 2 ;;
 esac

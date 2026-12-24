@@ -13,6 +13,7 @@ bar, and adds your events to its popup.
 - **Dates and times** the way your region writes them, picked from a small month and a list, or typed.
 - **Works offline:** changes wait and are sent later.
 - **Accounts your way:** names, colors, switches, a default calendar and a default address book.
+- **From the terminal:** a `calendar-clock` command to read and change events, for scripts and shortcuts. [How to use it](COMMAND.md).
 - **Ten languages**, following the one Omarchy is set to.
 
 ## Install

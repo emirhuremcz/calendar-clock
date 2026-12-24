@@ -3,6 +3,7 @@
 
     sync.py                  every calendar that is switched on
     sync.py --if-older 300   the same, unless the last try was under 300 s ago
+    sync.py --only CALENDAR  just that one
 
 Changes are sent only for a calendar with "sendChanges" in calendars.json. Any
 other server is marked read_only: nothing is ever sent to it, and a change made
@@ -136,8 +137,11 @@ def sync_calendar(entry, emptied=False):
 
 
 def main(argv):
+    only = None
     if len(argv) == 3 and argv[1] == "--if-older" and argv[2].isdigit():
         minimum = int(argv[2])
+    elif len(argv) == 3 and argv[1] == "--only":
+        minimum, only = 0, argv[2]
     elif len(argv) == 1:
         minimum = 0
     else:
@@ -153,7 +157,7 @@ def main(argv):
         state, now = store.load_state(), time.time()
         entries = [e for e in store.load_config()["calendars"] if store.on_server(e) and e.get("enabled", True)]
         # A clock set back must not hold syncing up, hence the abs().
-        due = [e for e in entries if abs(now - state.get(e["id"], {}).get("lastTry", 0)) >= minimum]
+        due = [e for e in entries if abs(now - state.get(e["id"], {}).get("lastTry", 0)) >= minimum and only in (None, e["id"])]
         if due:
             (store.STATE / "vdirsyncer.conf").write_text(config_text([e for e in entries if e["source"] == "caldav"]), encoding="utf-8")
         for entry in due:

@@ -53,6 +53,12 @@ calendar-clock show; sleep 1; click ${GEAR:-887 41} 1.5; shot 7-calendars; click
 is "a sync after a change elsewhere" "$(python3 -B sync.py | jq -c '[.calendars[].status]')" '["ok"]'
 is "what was deleted elsewhere is gone, the rest stays" "$(python3 -B events.py 2026-12-01 2027-01-31 | jq -c '[.events[].title]')" '["Stays"]')
 
+# The command line, all the way to the server and back.
+uid=$(calendar-clock add "From a script" --start 2027-01-06T10:00 --json | jq -r 'select(.sent) | .uid'); is "the command adds an event on the server" "$(server "SUMMARY:From a script")" 1
+is "changes it there" "$(calendar-clock edit work "$uid" --title "Changed by a script" --start 12:00 --json | jq .sent) $(server "SUMMARY:Changed by a script")" "true 1"
+is "lists it" "$(calendar-clock list 2027-01-06 | tail -1)" "  12:00-13:00  Changed by a script  [Work]"
+is "and deletes it" "$(calendar-clock delete work "$uid" --json | jq .sent) $(server "SUMMARY:Changed by a script")" "true 0"
+
 calendar-clock show; sleep 1; click 887 41 1; click 390 207 0.8; click 400 207 1; is "it makes room for the accounts window" "$(window)" closed; shot 7b-online; pkill gnome-online; sleep 0.5; makoctl dismiss -a
 is "a reminder is a notification" "$(cd ~/app; python3 -B -c "import system; system.notify('Hello <b>', 'x', stays=True)"; sleep 0.5; makoctl list -j 2>/dev/null | jq -r '.. | .summary? // empty | if type=="object" then .data else . end' | head -1)" "Hello <b>"
 for theme in '{"dark":false}' '{"background":"#282828","foreground":"#ebdbb2","accent":"#d79921","font":"DejaVu Sans Mono"}'; do

@@ -47,6 +47,11 @@ Reminders need a program that shows notifications, such as `mako`, and sign-ins 
 Click the sliders in the calendar, then **Add account**. The table in the [main README](https://github.com/emirhuremcz/calendar-clock#set-up)
 says which one to pick.
 
+## From the terminal
+
+`calendar-clock list`, `add`, `edit` and others read and change events.
+[All of it](https://github.com/emirhuremcz/calendar-clock/blob/master/COMMAND.md), with examples.
+
 ## Settings
 
 `~/.config/calendar-clock/settings.json`, all optional:

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
@@ -235,6 +236,11 @@ Panel {
       root.syncCalendars(0)
       root.goBack()
     })
+  }
+
+  function join(url) {
+    Quickshell.execDetached(["xdg-open", url])
+    root.close()
   }
 
   function changeCalendars(args, line, onDone) {
@@ -1203,6 +1209,7 @@ Panel {
             foreground: root.contentForeground
             fontFamily: root.contentFontFamily
             onPicked: function(event) { root.openEvent(event) }
+            onJoined: function(url) { root.join(url) }
           }
 
           AgendaView {
@@ -1217,6 +1224,7 @@ Panel {
             foreground: root.contentForeground
             fontFamily: root.contentFontFamily
             onPicked: function(event) { root.openEvent(event) }
+            onJoined: function(url) { root.join(url) }
             onDaysChosen: function(days) { root.persistSettings({ agendaDays: days }) }
           }
 
@@ -1238,6 +1246,8 @@ Panel {
               root.changeEvent(uid === "" ? ["create", calendar] : ["update", calendar, uid], fields)
             }
             onDeleted: function(calendar, uid, notify) { root.changeEvent(["delete", calendar, uid], { notify: notify }) }
+            onAnswered: function(calendar, uid, answer) { root.changeEvent(["answer", calendar, uid], { answer: answer }) }
+            onJoined: function(url) { root.join(url) }
           }
 
           CalendarsView {

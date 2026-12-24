@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import html
 import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -137,6 +138,24 @@ def people(lines):
     return organizer, guests
 
 
+# Where online meetings are, so that a link in a description can be told from any other.
+MEETING = re.compile(r"https://(?:[\w-]+\.)*(?:zoom\.us/(?:j|w|s|my)/|zoomgov\.com/j/|meet\.google\.com/[a-z]|teams\.microsoft\.com/(?:l/meetup-join|meet)/"
+                     r"|teams\.live\.com/meet/|webex\.com/|whereby\.com/|meet\.jit\.si/|kmeet\.infomaniak\.com/)[^\s\"'<>\\)\]]*", re.I)
+CONFERENCES = ("CONFERENCE", "X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK")
+
+
+def meeting(item):
+    """The address of an event's online meeting, or ""."""
+    named = str(item.get("conference") or "")
+    if re.fullmatch(r"https://[^\s\"'<>\\]+", named):
+        return named
+    for field in ("url", "location", "description"):
+        found = MEETING.search(str(item.get(field) or "")[:50_000])
+        if found:
+            return html.unescape(found[0]).rstrip(".,;")
+    return ""
+
+
 def main_event(text):
     """(its own lines, the lines of its alarms) of the one event that is not a changed day, or None."""
     found, own, alarms, inside, depth = [], [], [], False, 0
@@ -198,6 +217,7 @@ def read_event(lines, names, calendar, alarms=()):
         "location": words("LOCATION"),
         "description": words("DESCRIPTION"),
         "url": single["URL"][0].strip() if "URL" in single else None,
+        "conference": next((single[name][0].strip() for name in CONFERENCES if name in single), None),
         "status": single["STATUS"][0].strip().upper() if "STATUS" in single else None,
         "all_day": all_day,
         "start": start,

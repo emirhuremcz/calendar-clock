@@ -16,6 +16,7 @@ Column {
   property string fontFamily
   property date now: new Date()
   signal picked(var event)
+  signal joined(string url)
   signal daysChosen(int days)
 
   // Room for the longest time, "12:58 PM – 12:58 PM" in some regions, and a gap before the title.
@@ -131,7 +132,7 @@ Column {
               id: title
               anchors.left: time.right
               anchors.right: dot.left
-              anchors.rightMargin: Theme.space(10)
+              anchors.rightMargin: Theme.space(10) + (joinLink.visible ? joinLink.width + Theme.space(12) : 0)
               anchors.verticalCenter: parent.verticalCenter
               text: [row.event.title, Events.shortText(row.event.location, 80)].filter(function(part) { return part !== "" }).join("  ·  ")
             }
@@ -163,6 +164,15 @@ Column {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: view.picked(row.event)
+          }
+          JoinLink {
+            id: joinLink
+            x: dot.x - width - Theme.space(12)
+            anchors.verticalCenter: parent.verticalCenter
+            texts: view.texts
+            url: row.event.join || ""
+            font.family: view.fontFamily
+            onJoined: function(url) { view.joined(url) }
           }
         }
       }

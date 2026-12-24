@@ -4,6 +4,7 @@
     edit.py create CALENDAR          the fields come as one line of JSON on stdin
     edit.py update CALENDAR UID      only the fields given are changed
     edit.py delete CALENDAR UID
+    edit.py answer CALENDAR UID      {"answer": "ACCEPTED"}, TENTATIVE or DECLINED
 
 Fields: title, allDay, start, end, location, description, url, rrule,
 reminders (minutes before the start; -540 is 9:00 on a whole day), busy, private. Times are local,
@@ -401,6 +402,45 @@ def change(action, cal_id, uid, fields):
     return uid
 
 
+def answered_text(text, me, value):
+    """The same event with my answer in it, on every changed day too; the server tells the organizer."""
+    found, lines = False, []
+    for line in ics.unfold(text.lstrip("\ufeff")):
+        if name_of(line) == "ATTENDEE" and ics.address(ics.split_line(line)[2]).lower() == me.lower():
+            head, mail, address = re.fullmatch(r"(.*)(:mailto:)(.*)", line, re.I).groups()
+            line = re.sub(r";(PARTSTAT|RSVP|SCHEDULE-STATUS)=[^;:]*", "", head, flags=re.I) + f";PARTSTAT={value}{mail}{address}"
+            found = True
+        if line.strip():
+            lines.append(line)
+    if not found:
+        raise Refused("not-found")
+    return join(lines)
+
+
+def answer(cal_id, uid, value):
+    """Reply to an invitation. Google and Microsoft are told at once, CalDAV with the next sync."""
+    folder, me, entry = writable(cal_id)
+    path, text = find(folder, uid)
+    if value not in ("ACCEPTED", "TENTATIVE", "DECLINED") or not me:
+        raise Refused("failed")
+    if not any(events.my_answer(item, me.lower()) for item in ics.read_text(text, cal_id)):
+        raise Refused("not-found")
+    if entry.get("auth") == "google":
+        return tell_google(entry, "answer", uid, "", {"ACCEPTED": "accepted", "TENTATIVE": "tentative", "DECLINED": "declined"}[value])
+    if entry["source"] == "graph":
+        import graph
+        import online
+        try:
+            graph.reply(entry, online.secret("microsoft", entry["user"]), uid, text, value)
+        except online.SignInError as reason:
+            raise Refused(str(reason)) from None
+        except graph.Trouble as reason:
+            raise Refused({"password": "signin-refused", "network": "no-answer"}.get(str(reason), "failed")) from None
+        return uid
+    write(path, answered_text(text, me, value))
+    return uid
+
+
 def locked():
     """The lock sync.py holds while it works, so the two never overlap."""
     lock = open(store.STATE / "sync.lock", "w")
@@ -414,7 +454,7 @@ def locked():
 
 
 def main(argv):
-    if len(argv) not in (3, 4) or argv[1] not in ("create", "update", "delete") or (argv[1] == "create") != (len(argv) == 3):
+    if len(argv) not in (3, 4) or argv[1] not in ("create", "update", "delete", "answer") or (argv[1] == "create") != (len(argv) == 3):
         print(__doc__, file=sys.stderr)
         return 2
     try:
@@ -422,7 +462,10 @@ def main(argv):
         if not isinstance(fields, dict):
             raise Refused("failed")
         with locked():
-            uid = change(argv[1], argv[2], argv[3] if len(argv) == 4 else None, fields)
+            if argv[1] == "answer":
+                uid = answer(argv[2], argv[3], fields.get("answer"))
+            else:
+                uid = change(argv[1], argv[2], argv[3] if len(argv) == 4 else None, fields)
             state = store.load_state()
             state.setdefault(argv[2], {})["pending"] = True
             store.write_json(store.STATE / "sync.json", state)

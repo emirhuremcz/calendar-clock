@@ -180,6 +180,9 @@ function stepTime(time, by) {
   return two(Math.floor(next / 60)) + ":" + two(next % 60)
 }
 
+// "zoom.us" of a meeting's address, to see where Join leads.
+function hostOf(url) { var m = /^https:\/\/([^\/?#]+)/.exec(url); return m ? m[1].replace(/^.*@/, "").replace(/^www\./, "") : "" }
+
 var REPEATS = ["", "FREQ=DAILY", "FREQ=WEEKLY", "FREQ=WEEKLY;INTERVAL=2", "FREQ=MONTHLY", "FREQ=YEARLY"]
 
 // A stored rule as the choice in the form and the last day it repeats on.

@@ -9,6 +9,7 @@ bar, and adds your events to its popup.
   Thunderbird's local calendars can be read.
 - **Month, day and agenda:** dots on the days, a tooltip with what is on, and a table for today, 7 or 30 days.
 - **Events:** repeats, reminders, location, link, notes, private, and guests suggested from your address book.
+- **Invitations and meetings:** accept, maybe or decline in the event, and **Join** for Meet, Teams, Zoom and others.
 - **Dates and times** the way your region writes them, picked from a small month and a list, or typed.
 - **Works offline:** changes wait and are sent later.
 - **Accounts your way:** names, colors, switches, a default calendar and a default address book.

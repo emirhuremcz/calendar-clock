@@ -47,6 +47,8 @@ Column {
 
   signal saved(string calendar, string uid, var fields)
   signal deleted(string calendar, string uid, bool notify)
+  signal answered(string calendar, string uid, string answer)
+  signal joined(string url)
   signal closed()
 
   spacing: Theme.space(10)
@@ -492,6 +494,39 @@ Column {
         font.family: form.fontFamily
         font.pixelSize: Theme.caption
       }
+    }
+  }
+
+  Line {
+    visible: form.existing && (form.original.answer || "") !== ""
+    Label { text: "" }
+    Row {
+      spacing: Theme.space(6)
+      Repeater {
+        model: [["ACCEPTED", "accept"], ["TENTATIVE", "maybe"], ["DECLINED", "decline"]]
+        Button {
+          required property var modelData
+          text: form.texts.t(modelData[1])
+          selected: form.existing && form.original.answer === modelData[0]
+          enabled: !form.busy
+          bordered: true
+          foreground: form.foreground
+          fontFamily: form.fontFamily
+          onClicked: if (!selected && !form.busy) form.answered(form.calendarId, form.original.uid, modelData[0])
+        }
+      }
+    }
+  }
+
+  Line {
+    visible: form.existing && (form.original.join || "") !== ""
+    Label { text: "" }
+    Button {
+      text: form.existing && form.original.join ? form.texts.t("join") + "  ·  " + Events.hostOf(form.original.join) : ""
+      bordered: true
+      foreground: form.foreground
+      fontFamily: form.fontFamily
+      onClicked: form.joined(form.original.join)
     }
   }
 

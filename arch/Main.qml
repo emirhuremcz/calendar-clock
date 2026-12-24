@@ -197,6 +197,11 @@ FocusScope {
     })
   }
 
+  function join(url) {
+    Quickshell.execDetached(["xdg-open", url])
+    root.closeRequested()
+  }
+
   function changeCalendars(args, line, onDone) {
     helper.run(["accounts.py"].concat(args), line, function(answer) {
       root.eventsStale = true
@@ -518,6 +523,7 @@ FocusScope {
       foreground: Theme.foreground
       fontFamily: Theme.family
       onPicked: function(event) { root.openEvent(event) }
+      onJoined: function(url) { root.join(url) }
     }
 
     AgendaView {
@@ -532,6 +538,7 @@ FocusScope {
       foreground: Theme.foreground
       fontFamily: Theme.family
       onPicked: function(event) { root.openEvent(event) }
+      onJoined: function(url) { root.join(url) }
       onDaysChosen: function(days) { root.persistSettings({ agendaDays: days }) }
     }
 
@@ -553,6 +560,8 @@ FocusScope {
         root.changeEvent(uid === "" ? ["create", calendar] : ["update", calendar, uid], fields)
       }
       onDeleted: function(calendar, uid, notify) { root.changeEvent(["delete", calendar, uid], { notify: notify }) }
+      onAnswered: function(calendar, uid, answer) { root.changeEvent(["answer", calendar, uid], { answer: answer }) }
+      onJoined: function(url) { root.join(url) }
     }
 
     CalendarsView {

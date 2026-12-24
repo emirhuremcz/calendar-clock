@@ -67,6 +67,16 @@ class Google(unittest.TestCase):
         self.refused("no-answer", "delete", "g", "u1", {"notify": True}); self.assertTrue((self.folder / "a.ics").exists())
         self.fail = {}; edit.change("delete", "g", "u1", {"notify": True}); self.assertEqual(self.sent[-1][:2], ("DELETE", {"sendUpdates": "all"})); self.assertFalse((self.folder / "a.ics").exists())
 
+    def test_answer(self):
+        (self.folder / "p.ics").write_text(edit.new_text("p1", FIELDS | {"guests": [ME, ANA]}, "sef@x.cz"), newline="")
+        self.there = [{"id": "e9", "attendees": [{"email": "sef@x.cz", "organizer": True}, {"email": ME, "self": True, "responseStatus": "needsAction", "comment": "c"}, {"email": ANA}]}]
+        self.assertEqual(events.show("g", "p1")["answer"], "NEEDS-ACTION")
+        edit.answer("g", "p1", "TENTATIVE")
+        self.assertEqual(self.sent, [("PATCH", {"sendUpdates": "all"}, {"attendeesOmitted": True, "attendees": [{"email": ME, "self": True, "responseStatus": "tentative", "comment": "c"}]})])
+        self.keep(); self.assertEqual(events.show("g", "u1")["answer"], "")
+        for args in (("g", "u1", "ACCEPTED"), ("g", "p1", "MAYBE"), ("g", "nema", "ACCEPTED")):
+            with self.assertRaises(edit.Refused): edit.answer(*args)
+
     def test_trouble(self):
         for answer, code in (((401, {}), "signin-refused"), ((403, {}), "failed"), ((400, {}), "failed")):
             self.fail = {"POST": answer}; self.refused(code, "create", "g", None, FIELDS)

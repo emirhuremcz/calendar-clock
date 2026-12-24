@@ -13,6 +13,7 @@ Column {
   property color foreground
   property string fontFamily
   signal picked(var event)
+  signal joined(string url)
 
   spacing: Theme.space(4)
 
@@ -51,7 +52,7 @@ Column {
       Column {
         id: lines
         anchors.left: stripe.right
-        anchors.right: parent.right
+        anchors.right: joinLink.left
         anchors.margins: Theme.space(10)
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.space(2)
@@ -71,7 +72,8 @@ Column {
           textFormat: Text.PlainText
           elide: Text.ElideRight
           maximumLineCount: 1
-          text: [Events.timeLabel(row.modelData, view.dayKey, view.texts.t("allDay")), row.calendar.name,
+          text: [Events.timeLabel(row.modelData, view.dayKey, view.texts.t("allDay")),
+            row.modelData.answer === "NEEDS-ACTION" ? view.texts.t("answer.NEEDS-ACTION") : "", row.calendar.name,
             Events.shortText(row.modelData.location, 80)].filter(function(part) { return part !== "" }).join("  ·  ")
           color: Theme.faint(view.foreground, 1.5)
           font.family: view.fontFamily
@@ -85,6 +87,16 @@ Column {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: view.picked(row.modelData)
+      }
+      JoinLink {
+        id: joinLink
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.space(10)
+        anchors.verticalCenter: parent.verticalCenter
+        texts: view.texts
+        url: row.modelData.join || ""
+        font.family: view.fontFamily
+        onJoined: function(url) { view.joined(url) }
       }
     }
   }

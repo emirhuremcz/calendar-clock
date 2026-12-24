@@ -36,4 +36,18 @@ class Guests(unittest.TestCase):
         self.refused("invited", edit.check_guests, ics.unfold(text), {"notify": True}, ME)
 
 
+class Answers(unittest.TestCase):
+    TEXT = "\r\n".join(ics.unfold(edit.new_text("u", BASE | {"guests": [ME, "a@b.cz"], "notify": True}, "sef@x.cz"))).replace("PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:ja@x.cz", 'CN="Ja: ja";RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:JA@x.cz')
+
+    def test_only_my_line_changes(self):
+        text = edit.answered_text(self.TEXT, ME, "ACCEPTED"); item = ics.read_text(text, "c")[0]
+        self.assertEqual({g["email"].lower(): g["answer"] for g in item["guests"]}, {ME: "ACCEPTED", "a@b.cz": "NEEDS-ACTION"}); self.assertIn('CN="Ja: ja"', "".join(ics.unfold(text)))
+        changed = lambda t: [l for l in ics.unfold(t) if l.strip() and "ja@x.cz" not in l.lower()]; self.assertEqual(changed(text), changed(self.TEXT))
+        with self.assertRaises(edit.Refused): edit.answered_text(self.TEXT, "drugi@x.cz", "ACCEPTED")
+
+    def test_whose_answer(self):
+        item = ics.read_text(self.TEXT, "c")[0]
+        self.assertEqual([events.my_answer(item, me) for me in (ME, "sef@x.cz", "niko@x.cz", "")], ["NEEDS-ACTION", "", "", ""])
+
+
 unittest.main()

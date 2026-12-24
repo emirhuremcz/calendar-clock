@@ -30,8 +30,8 @@ import store
 ME = "https://graph.microsoft.com/v1.0/me"
 ROOT = ME + "/calendars"
 UTC = timezone.utc
-FIELDS = "id,subject,location,body,isAllDay,start,end,isCancelled,isReminderOn,reminderMinutesBeforeStart,showAs,sensitivity,type,seriesMasterId,originalStart,isOrganizer,organizer,attendees"
-MASTER = "id,subject,location,body,isAllDay,start,end,isCancelled,isReminderOn,reminderMinutesBeforeStart,showAs,sensitivity,type,isOrganizer,organizer,attendees,recurrence,originalStartTimeZone"
+FIELDS = "id,subject,location,body,isAllDay,start,end,isCancelled,isReminderOn,reminderMinutesBeforeStart,showAs,sensitivity,type,seriesMasterId,originalStart,isOrganizer,organizer,attendees,onlineMeeting"
+MASTER = "id,subject,location,body,isAllDay,start,end,isCancelled,isReminderOn,reminderMinutesBeforeStart,showAs,sensitivity,type,isOrganizer,organizer,attendees,onlineMeeting,recurrence,originalStartTimeZone"
 BEFORE, AFTER = 366, 731  # days around today
 PAGES = 100
 TIMEOUT = 20
@@ -162,6 +162,9 @@ def event_lines(event, uid, me, zone, extra=()):
     if event.get("sensitivity") in ("private", "confidential"):
         lines.append("CLASS:PRIVATE")
     lines += people(event, me)
+    join = str((event.get("onlineMeeting") or {}).get("joinUrl") or "")
+    if join.startswith("https://"):
+        lines.append("X-MICROSOFT-SKYPETEAMSMEETINGURL:" + line_safe(join))
     if event.get("isReminderOn") is True:
         minutes = int(event.get("reminderMinutesBeforeStart") or 0)
         lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"TRIGGER:{'-' if minutes > 0 else ''}PT{abs(minutes)}M", "DESCRIPTION:Reminder", "END:VALARM"]
@@ -465,6 +468,18 @@ def push(session, entry, local, notes, remote, save):
         del notes[uid]
         save()
     return failed, made, sent
+
+
+def reply(entry, token, uid, text, answer):
+    """Answer an invitation; Graph writes to the organizer. What was declined it takes out of the calendar."""
+    identity = graph_id(text) or store.read_json(notes_file(entry["id"]), {}).get(uid, {}).get("id", "")
+    if not identity:
+        raise Trouble("server")
+    word = {"ACCEPTED": "accept", "TENTATIVE": "tentativelyAccept", "DECLINED": "decline"}[answer]
+    with open_session(token) as session:
+        status, _ = ask(session, "POST", f"{ME}/events/{quote(identity, safe='')}/{word}", json={"sendResponse": True})
+    if status not in (200, 202, 204):
+        raise Trouble("server")
 
 
 def sync(entry, token, emptied=False):

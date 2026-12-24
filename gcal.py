@@ -144,9 +144,18 @@ def send(entry, action, uid, old, new):
             return str(answer.get("iCalUID") or identity + "@google.com")
         listed = done(*ask(session, "GET", place, params={"iCalUID": uid, "showDeleted": "false"})).get("items") or []
         there = next((e for e in listed if not e.get("recurringEventId")), None)
+        if action == "answer":
+            there = there or next(iter(listed), None)  # invited to one day of a series only
         if there is None:
             raise Trouble("not-found")
         url = f"{place}/{quote(str(there['id']), safe='')}"
+        if action == "answer":
+            mine = next((a for a in there.get("attendees") or [] if a.get("self") or str(a.get("email", "")).lower() == me.lower()), None)
+            if mine is None:
+                raise Trouble("not-found")
+            # attendeesOmitted: this says nothing about the other guests.
+            done(*ask(session, "PATCH", url, params=tell, json={"attendeesOmitted": True, "attendees": [mine | {"responseStatus": new}]}))
+            return uid
         if action == "delete":
             done(*ask(session, "DELETE", url, params=tell))
             return uid

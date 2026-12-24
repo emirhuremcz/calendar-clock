@@ -80,4 +80,12 @@ class Ics(unittest.TestCase):
         self.assertEqual(sync.kind_of("Cannot connect to host"), "network")
 
 
+class Meetings(unittest.TestCase):
+    def test_where_join_leads(self):
+        for item, link in (({"location": "https://us02web.zoom.us/j/123?pwd=a"}, "https://us02web.zoom.us/j/123?pwd=a"), ({"description": 'Tu: <a href="https://teams.microsoft.com/l/meetup-join/19%3a?x=1&amp;y=2">x</a>'}, "https://teams.microsoft.com/l/meetup-join/19%3a?x=1&y=2"),
+                           ({"description": "dođi (https://meet.google.com/abc-defg-hij)."}, "https://meet.google.com/abc-defg-hij"), ({"conference": "https://meet.firma.cz/x"}, "https://meet.firma.cz/x"),
+                           ({"conference": "javascript:alert(1)"}, ""), ({"description": "https://evilzoom.us/j/1 https://zoom.us.evil.com/j/1 http://zoom.us/j/1 https://zoom.us/pricing https://a.cz"}, ""), ({}, "")):
+            self.assertEqual(ics.meeting(item), link)
+
+
 unittest.main()

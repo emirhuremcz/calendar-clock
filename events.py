@@ -346,6 +346,8 @@ def collect(items, calendars, first, last):
                     "location": text(item["location"]),
                     "description": text(item["description"]),
                     "url": text(item["url"]),
+                    "join": ics.meeting(item),
+                    "answer": item.get("answer", ""),
                     "allDay": item["all_day"],
                     "firstDay": begin.date().isoformat(),
                     "lastDay": final.isoformat(),
@@ -413,6 +415,18 @@ def sender(entry):
     return entry.get("address", "")
 
 
+def answering(entry):
+    """The address this calendar is invited by, or "" where an answer cannot be sent."""
+    return sender(entry).lower() if can_write(entry) and can_invite(entry) else ""
+
+
+def my_answer(item, me):
+    """What was answered to somebody else's invitation, or "" when there is nothing to answer."""
+    if not me or not item["guests"] or not item["organizer"] or item["organizer"].lower() == me:
+        return ""
+    return next((guest["answer"] for guest in item["guests"] if guest["email"].lower() == me), "")
+
+
 def overview():
     """Every calendar with its switch and how its last sync went."""
     state, config = store.load_state(), store.load_config()
@@ -476,6 +490,7 @@ def show(cal_id, uid):
         "allDay": item["all_day"], "start": start.strftime(form), "end": end.strftime(form),
         "rrule": rule, "busy": item["busy"], "private": item["private"],
         "reminders": sorted({-alarm["offset"] // 60 for alarm in item["alarms"] if "offset" in alarm}),
+        "join": ics.meeting(item), "answer": my_answer(item, answering(entry)) if entry else "",
         "locked": locked, "organizer": item["organizer"],
         "guests": [guest for guest in item["guests"] if guest["email"].lower() not in (me, item["organizer"].lower())],
         "timesLocked": len(items) > 1 or len(rules) > 1 or any("DATE" in rule for rule in item["rules"]),
@@ -504,6 +519,9 @@ def main(argv):
         log(type(error).__name__)
         json.dump({"error": "Calendars could not be read", "calendars": {}, "events": []}, sys.stdout)
         return 1
+    mine = {entry["id"]: answering(entry) for entry in store.load_config()["calendars"]}
+    for item in items:
+        item["answer"] = my_answer(item, mine.get(item["calendar"], ""))
     events, failed = collect(items, calendars, first, last)
     failed += unread
     if failed:

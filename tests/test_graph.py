@@ -127,5 +127,12 @@ class Graph(unittest.TestCase):
             self.assertEqual(graph.rule_of(sent, first, whole, PRAGUE), rule)
         with self.assertRaises(graph.Unlike): graph.payload("BEGIN:VEVENT\r\nDTSTART:20261229T100000Z\r\nRRULE:FREQ=HOURLY\r\nEND:VEVENT\r\n")
 
+    def test_answer_and_join(self):
+        self.view = [event("Poziv", DAY0, isOrganizer=False, onlineMeeting={"joinUrl": "https://teams.microsoft.com/l/meetup-join/1"}, organizer={"emailAddress": {"address": "sef@x.cz"}}, attendees=[{"emailAddress": {"address": "ja@hotmail.com"}, "status": {"response": "none"}}])]
+        self.sync(); uid = self.items()["Poziv"]["uid"]; shown = events.show(self.id, uid); self.assertEqual((shown["answer"], shown["join"]), ("NEEDS-ACTION", "https://teams.microsoft.com/l/meetup-join/1"))
+        self.answers["POST"] = (202, {}); before = len(self.sent)
+        with mock.patch.object(self, "apply", lambda *a: None): edit.answer(self.id, uid, "DECLINED")
+        self.assertEqual([x[:3] for x in self.sent[before:]], [("POST", "decline", {"sendResponse": True})])
+
 
 unittest.main()

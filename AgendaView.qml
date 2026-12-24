@@ -18,6 +18,15 @@ Column {
   signal picked(var event)
   signal daysChosen(int days)
 
+  // Room for the longest time, "12:58 PM – 12:58 PM" in some regions, and a gap before the title.
+  readonly property int timeWidth: Math.max(Theme.space(110), Math.ceil(longest.advanceWidth) + Theme.space(14))
+  TextMetrics {
+    id: longest
+    font.family: view.fontFamily
+    font.pixelSize: Theme.bodySmall
+    text: Events.showTime("22:58") + " – " + Events.showTime("22:58")
+  }
+
   readonly property color faint: Theme.faint(foreground, 1.5)
   readonly property var rows: todayKey === "" ? [] : Events.agenda(eventsByDay, todayKey, days, Qt.formatTime(now, "HH:mm"))
 
@@ -113,7 +122,7 @@ Column {
               anchors.left: parent.left
               anchors.leftMargin: Theme.space(4)
               anchors.verticalCenter: parent.verticalCenter
-              width: Theme.space(110)
+              width: view.timeWidth
               text: Events.timeLabel(row.event, group.modelData.day, view.texts.t("allDay"))
               color: view.faint
               font.pixelSize: Theme.bodySmall

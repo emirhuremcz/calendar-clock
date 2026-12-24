@@ -83,7 +83,7 @@ there. Let waiting changes sync first, or they are lost.
 ## Other Arch systems
 
 `arch/` holds an early version for KDE, Sway and the like: the same calendar in a window of its own, with a clock for
-KDE's panel. [Its README](arch/README.md) tells how to build the package. The Omarchy plugin does not load anything from
+KDE's panel. [Its README](arch/README.md) tells how to install the package. The Omarchy plugin does not load anything from
 that folder.
 
 ## Help out

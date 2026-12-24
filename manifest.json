@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.emirhuremcz.calendar-clock",
+  "name": "Calendar Clock",
+  "version": "1.0.0",
+  "author": "emirhuremcz",
+  "license": "MIT",
+  "description": "Omarchy's clock with your calendars: Google, Microsoft 365, Nextcloud and CalDAV, both ways, with reminders, guests and an agenda",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Calendar Clock",
+    "description": "Omarchy's clock with your calendars: Google, Microsoft 365, Nextcloud and CalDAV, both ways, with reminders, guests and an agenda",
+    "category": "Time",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.clock"
+  }
+}

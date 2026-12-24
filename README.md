@@ -1,0 +1,96 @@
+# Calendar Clock
+
+Omarchy's clock, with your calendars in it. It takes the place of the built-in clock, looks the same on the
+bar, and adds your events to its popup.
+
+![Agenda, a new event and the accounts](preview.png)
+
+- **Both ways:** Google, Microsoft 365, Nextcloud, and CalDAV servers such as iCloud or Fastmail. ICS links and
+  Thunderbird's local calendars can be read.
+- **Month, day and agenda:** dots on the days, a tooltip with what is on, and a table for today, 7 or 30 days.
+- **Events:** repeats, reminders, location, link, notes, private, and guests suggested from your address book.
+- **Works offline:** changes wait and are sent later.
+- **Accounts your way:** names, colors, switches, a default calendar and a default address book.
+- **Ten languages**, following the one Omarchy is set to.
+
+## Install
+
+Needs Omarchy 4.6 or newer; other Arch systems lack the shell it runs in.
+
+```bash
+omarchy pkg add gnome-online-accounts-gtk vdirsyncer python-dateutil python-requests libsecret
+omarchy plugin add https://github.com/emirhuremcz/calendar-clock.git --enable
+```
+
+Without the packages it still shows the time, and offers to install what is missing under the gear in its popup.
+
+## Set up
+
+Click the clock, then the gear, then **Add account**.
+
+| Account | How |
+|---|---|
+| Google | Online Accounts > Google |
+| Microsoft 365, work or school | Online Accounts > Microsoft 365. Your organisation may have to approve it. |
+| Microsoft, private | The same, but turn on **Use Organisation Account**, leave the Client ID empty and enter `consumers` as the Tenant ID. |
+| Nextcloud | Online Accounts > Nextcloud |
+| iCloud, Fastmail and other CalDAV | Online Accounts > WebDAV, with an app password where the server wants one |
+| A shared or public calendar | ICS link, read only |
+| Thunderbird | Imports its calendars and the logins of its CalDAV ones |
+
+Accounts already in GNOME Online Accounts with **Calendar** switched on **are added by themselves**. Switch off
+Calendar there, or remove the account here, if you do not want one. **Contacts**, switched on there too, feeds the
+suggestions for guests.
+
+Tried with Google, a private Microsoft account, Nextcloud, Infomaniak and Seznam. The others should work the same way;
+please tell if one does not.
+
+## Good to know
+
+- Changing or deleting a repeating event changes the whole series.
+- When an event changed here and on the server between two syncs, the server's version stays.
+- It syncs every ten minutes, when the popup opens and right after a change.
+- The server emails guests, not this plugin. You are always asked first. Google calendars do not offer guests yet.
+- Microsoft keeps one reminder for an event, and a link goes to the end of its notes. Its events are shown from one
+  year back to two years ahead.
+- Reminders stay quiet while Thunderbird is open, so that you do not get them twice.
+
+## Your data
+
+Omarchy plugins run with all of your user's rights, so here is what this one touches:
+
+- **Passwords and sign-ins** are kept by GNOME Online Accounts, or in your keyring for logins imported from
+  Thunderbird and for ICS links. They are never written to a file, a log or a command line.
+- **It talks to** your calendar and address book servers only, over https. There is no server of ours and no telemetry.
+- **On disk**, readable by you alone: settings in `~/.config/calendar-clock`, events in `~/.local/share/calendar-clock`,
+  sync state and the names and addresses of your contacts in `~/.local/state/calendar-clock`.
+- **Address books** are only read. **Thunderbird's files** are copied and only the copy is read.
+
+## Remove
+
+```bash
+omarchy plugin remove io.github.emirhuremcz.calendar-clock
+rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
+secret-tool clear service calendar-clock
+```
+
+The built-in clock comes back. Your servers keep everything. Accounts stay in Online Accounts until you remove them
+there. Let waiting changes sync first, or they are lost.
+
+## Help out
+
+Translations are in `i18n/`, one file for each language. Apart from English they have not been checked by native
+speakers, so corrections are very welcome.
+
+```bash
+for t in tests/test_*.py; do python3 "$t"; done; for t in tests/*.js; do node "$t"; done
+```
+
+The tests use made-up accounts and servers. The screens know Omarchy only through `kit/`, and the scripts through
+`system.py`.
+
+## License
+
+MIT. Built on the clock of [Omarchy](https://github.com/omacom/omarchy) by David Heinemeier Hansson.
+`windows-zones.json` is made from [Unicode CLDR](https://cldr.unicode.org) data, © Unicode, Inc., under the
+[Unicode License](https://www.unicode.org/license.txt).

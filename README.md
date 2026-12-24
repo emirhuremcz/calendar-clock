@@ -9,13 +9,14 @@ bar, and adds your events to its popup.
   Thunderbird's local calendars can be read.
 - **Month, day and agenda:** dots on the days, a tooltip with what is on, and a table for today, 7 or 30 days.
 - **Events:** repeats, reminders, location, link, notes, private, and guests suggested from your address book.
+- **Dates and times** the way your region writes them, picked from a small month and a list, or typed.
 - **Works offline:** changes wait and are sent later.
 - **Accounts your way:** names, colors, switches, a default calendar and a default address book.
 - **Ten languages**, following the one Omarchy is set to.
 
 ## Install
 
-Needs Omarchy 4.6 or newer; other Arch systems lack the shell it runs in.
+Needs Omarchy 4.6 or newer. For other Arch systems see [below](#other-arch-systems).
 
 ```bash
 omarchy pkg add gnome-online-accounts-gtk vdirsyncer python-dateutil python-requests libsecret
@@ -51,6 +52,8 @@ please tell if one does not.
 - When an event changed here and on the server between two syncs, the server's version stays.
 - It syncs every ten minutes, when the popup opens and right after a change.
 - The server emails guests, not this plugin. You are always asked first.
+- An event with guests in a Google calendar goes to Google at once, so that one needs a connection. Its link goes to the
+  end of the notes, and Google has no reminder for nine o'clock on the day itself of a whole-day event.
 - Microsoft keeps one reminder for an event, and a link goes to the end of its notes. Its events are shown from one
   year back to two years ahead.
 - Reminders stay quiet while Thunderbird is open, so that you do not get them twice.
@@ -76,6 +79,11 @@ secret-tool clear service calendar-clock
 
 The built-in clock comes back. Your servers keep everything. Accounts stay in Online Accounts until you remove them
 there. Let waiting changes sync first, or they are lost.
+
+## Other Arch systems
+
+`arch/` holds an early version for KDE, Sway and the like: the same calendar in a window of its own, with a clock for
+KDE's panel. There is no package yet. The Omarchy plugin does not load anything from that folder.
 
 ## Help out
 

@@ -1,0 +1,27 @@
+# Maintainer: emirhuremcz <259421230+emirhuremcz@users.noreply.github.com>
+pkgname=calendar-clock
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Calendar for KDE, Sway and others: Google, Microsoft 365, Nextcloud and CalDAV, both ways, with reminders and guests"
+arch=(any)
+url="https://github.com/emirhuremcz/calendar-clock"
+license=(MIT)
+depends=(bash gnome-online-accounts-gtk libnotify libsecret procps-ng python python-dateutil python-requests
+         qt6-declarative quickshell systemd vdirsyncer)
+optdepends=('plasma-workspace: the clock for the panel in KDE'
+            'gnome-keyring: keeps the sign-ins where KDE does not'
+            'mako: shows the reminders in Sway'
+            'waybar: a clock to click on in Sway')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=(SKIP)  # arch/package builds from the checkout; a release gets its sum with updpkgsums
+
+package() {
+  cd "$pkgname-$pkgver"
+  arch/build "$pkgdir/usr/share/calendar-clock"
+  install -Dm755 arch/calendar-clock -t "$pkgdir/usr/bin"
+  install -Dm644 arch/calendar-clock.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 arch/plasmoid/metadata.json -t "$pkgdir/usr/share/plasma/plasmoids/io.github.emirhuremcz.calendar-clock"
+  install -Dm644 arch/plasmoid/contents/ui/main.qml -t "$pkgdir/usr/share/plasma/plasmoids/io.github.emirhuremcz.calendar-clock/contents/ui"
+  install -Dm644 arch/README.md -t "$pkgdir/usr/share/doc/$pkgname"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

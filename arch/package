@@ -1,0 +1,9 @@
+#!/bin/bash
+# package FOLDER: build the Arch package from what is committed here and put it into FOLDER
+set -euo pipefail
+to=$(realpath "${1:?a folder is needed}"); from=$(cd "$(dirname "$0")/.." && pwd); work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+version=$(sed -n 's/^pkgver=//p' "$from/arch/PKGBUILD")
+[[ $version == "$(sed -n 's/.*"version": "\(.*\)".*/\1/p' "$from/manifest.json")" ]] || { echo "PKGBUILD and manifest.json name different versions" >&2; exit 1; }
+cp "$from/arch/PKGBUILD" "$work/"
+git -C "$from" archive --prefix="calendar-clock-$version/" -o "$work/calendar-clock-$version.tar.gz" HEAD
+cd "$work" && PKGDEST=$to SRCDEST=$work BUILDDIR=$work makepkg -df --noconfirm

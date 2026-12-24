@@ -314,24 +314,11 @@ def pattern_of(rule, first):
 
 def payload(text):
     """The main event of a file the way Graph takes it."""
-    lines, inside, own, alarms, depth = ics.unfold(text), False, [], [], 0
-    blocks = []
-    for line in lines:
-        upper = line.strip().upper()
-        if upper == "BEGIN:VEVENT":
-            own, alarms, inside, depth = [], [], True, 0
-        elif upper == "END:VEVENT":
-            blocks.append((own, alarms))
-            inside = False
-        elif inside:
-            depth += upper.startswith("BEGIN:")
-            (alarms if depth else own).append(line)
-            depth -= upper.startswith("END:")
-    parsed = [([p for p in map(ics.split_line, own) if p], alarms) for own, alarms in blocks]
-    main = [(own, alarms) for own, alarms in parsed if not any(p[0] == "RECURRENCE-ID" for p in own)]
-    if len(main) != 1:
+    main = ics.main_event(text)
+    if main is None:
         raise Unlike
-    own, alarms = main[0]
+    lines, alarms = main
+    own = [p for p in map(ics.split_line, lines) if p]
     one = {name: (params, value) for name, params, value in reversed(own)}
 
     def words(name):
@@ -374,7 +361,7 @@ def payload(text):
     minutes = sorted((-int(o.total_seconds()) // 60 for o in offsets), key=lambda m: (m < 0, abs(m)))
     result["isReminderOn"] = bool(minutes)
     result["reminderMinutesBeforeStart"] = minutes[0] if minutes else 0
-    organizer, guests = ics.people([line for line in blocks[parsed.index(main[0])][0]])
+    organizer, guests = ics.people(lines)
     result["attendees"] = [{"emailAddress": {"address": g["email"]}, "type": "required"} for g in guests if g["email"].lower() != organizer.lower()]
     return result
 

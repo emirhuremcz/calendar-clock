@@ -50,7 +50,7 @@ please tell if one does not.
 - Changing or deleting a repeating event changes the whole series.
 - When an event changed here and on the server between two syncs, the server's version stays.
 - It syncs every ten minutes, when the popup opens and right after a change.
-- The server emails guests, not this plugin. You are always asked first. Google calendars do not offer guests yet.
+- The server emails guests, not this plugin. You are always asked first.
 - Microsoft keeps one reminder for an event, and a link goes to the end of its notes. Its events are shown from one
   year back to two years ahead.
 - Reminders stay quiet while Thunderbird is open, so that you do not get them twice.

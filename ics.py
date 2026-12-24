@@ -137,6 +137,24 @@ def people(lines):
     return organizer, guests
 
 
+def main_event(text):
+    """(its own lines, the lines of its alarms) of the one event that is not a changed day, or None."""
+    found, own, alarms, inside, depth = [], [], [], False, 0
+    for line in unfold(text):
+        upper = line.strip().upper()
+        if upper == "BEGIN:VEVENT":
+            own, alarms, inside, depth = [], [], True, 0
+        elif upper == "END:VEVENT":
+            if not any(re.match(r"RECURRENCE-ID[:;]", part, re.I) for part in own):
+                found.append((own, alarms))
+            inside = False
+        elif inside:
+            depth += upper.startswith("BEGIN:")
+            (alarms if depth else own).append(line)
+            depth -= upper.startswith("END:")
+    return found[0] if len(found) == 1 else None
+
+
 def read_event(lines, names, calendar, alarms=()):
     single, rules = {}, []
     for line in lines:

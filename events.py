@@ -402,7 +402,15 @@ def can_write(entry):
 
 def can_invite(entry):
     """Whether the server itself writes to guests, and in whose name."""
-    return entry.get("invites") is True and "@" in entry.get("address", "")
+    return (entry.get("invites") is True or entry.get("auth") == "google") and "@" in sender(entry)
+
+
+def sender(entry):
+    """The organizer of what is made in this calendar. At Google each calendar has an address of its own."""
+    if entry.get("auth") == "google":
+        found = re.search(r"/caldav/v2/([^/]+)/", entry.get("url", ""))
+        return unquote(found[1]) if found else ""
+    return entry.get("address", "")
 
 
 def overview():
@@ -458,7 +466,7 @@ def show(cal_id, uid):
         day = parse_ical_time(until[1], None, LOCAL).strftime("%Y%m%d")
         rule = rule.replace(until[0], "UNTIL=" + day)
     locked = "" if entry and can_write(entry) else "read-only"
-    me = (entry or {}).get("address", "").lower()
+    me = sender(entry or {}).lower()
     if not locked and item["guests"] and (item["organizer"].lower() != me or not can_invite(entry)):
         locked = "invited"
     return {

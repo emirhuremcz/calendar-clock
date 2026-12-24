@@ -354,26 +354,43 @@ def write(path, text):
 
 
 def writable(cal_id):
-    """(folder, the address invitations go out from, or "")"""
+    """(folder, the address invitations go out from, or "", the calendar's entry)"""
     entry = next((e for e in store.load_config()["calendars"] if e["id"] == cal_id), None)
     if not entry or entry["source"] not in ("caldav", "graph") or entry.get("offline") or not entry.get("writable") or not entry.get("sendChanges"):
         raise Refused("read-only")
     if not store.synced(cal_id):
         raise Refused("not-synced")
-    return store.calendar_folder(cal_id), entry["address"] if events.can_invite(entry) else ""
+    return store.calendar_folder(cal_id), events.sender(entry) if events.can_invite(entry) else "", entry
+
+
+def tell_google(entry, action, uid, old, new):
+    """An event with guests goes to Google at once; the next sync brings it back."""
+    import gcal  # only here, since most changes do without it
+    try:
+        return gcal.send(entry, action, uid, old, new)
+    except gcal.Trouble as reason:
+        raise Refused(str(reason)) from None
 
 
 def change(action, cal_id, uid, fields):
-    folder, me = writable(cal_id)
+    folder, me, entry = writable(cal_id)
     if action == "create":
         uid = str(uuid.uuid4())
-        write(folder / f"{uid}.ics", new_text(uid, fields, me))
+        text = new_text(uid, fields, me)
+        if entry.get("auth") == "google" and fields.get("guests"):
+            return tell_google(entry, action, uid, "", text)
+        write(folder / f"{uid}.ics", text)
         return uid
     path, text = find(folder, uid)
     if action == "update":
-        write(path, changed_text(text, fields, me))
+        new = changed_text(text, fields, me)
+        if entry.get("auth") == "google" and involves_guests(ics.unfold(text), fields):
+            return tell_google(entry, action, uid, text, new)
+        write(path, new)
         return uid
     check_guests(ics.unfold(text), fields, me)
+    if entry.get("auth") == "google" and involves_guests(ics.unfold(text)):
+        tell_google(entry, action, uid, text, "")
     path.unlink()
     if not any(folder.glob("*.ics")):
         # vdirsyncer takes an empty calendar for an accident and stops; this

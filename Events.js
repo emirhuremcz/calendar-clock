@@ -109,6 +109,23 @@ function fromMinutes(value) {
   return { day: iso.slice(0, 10), time: iso.slice(11, 16) }
 }
 
+// Half hours of a day; after a start on the same day, what follows it with its length in minutes.
+function timeChoices(after) {
+  var list = [], from = after === "" ? 0 : Number(after.slice(0, 2)) * 60 + Number(after.slice(3))
+  if (after === "") for (var t = 0; t < 1440; t += 30) list.push({ time: two(Math.floor(t / 60)) + ":" + two(t % 60), length: 0 })
+  else for (var n = 15; from + n < 1440; n += n < 60 ? 15 : 30) list.push({ time: two(Math.floor((from + n) / 60)) + ":" + two((from + n) % 60), length: n })
+  return list
+}
+
+// One day or a quarter of an hour further, for the arrow keys. A time stays within its day.
+function stepDate(day, by) { return fromMinutes(minutes(day, "00:00") + by * 1440).day }
+function stepTime(time, by) {
+  var now = Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+  var next = by > 0 ? (Math.floor(now / 15) + 1) * 15 : (Math.ceil(now / 15) - 1) * 15
+  next = Math.max(0, Math.min(1425, next))
+  return two(Math.floor(next / 60)) + ":" + two(next % 60)
+}
+
 var REPEATS = ["", "FREQ=DAILY", "FREQ=WEEKLY", "FREQ=WEEKLY;INTERVAL=2", "FREQ=MONTHLY", "FREQ=YEARLY"]
 
 // A stored rule as the choice in the form and the last day it repeats on.

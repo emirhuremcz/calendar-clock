@@ -1228,6 +1228,8 @@ Panel {
             calendars: root.writableCalendars
             allCalendars: root.allCalendars
             people: root.people
+            dateLocale: root.labelLocale
+            weekStart: root.weekStart
             busy: helper.busy
             foreground: root.contentForeground
             fontFamily: root.contentFontFamily

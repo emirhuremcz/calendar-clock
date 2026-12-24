@@ -38,8 +38,9 @@ until_there() { for i in {1..40}; do [[ $(server "$1") == "$2" ]] && break; slee
 # As a person would: open, click a day in the middle of the month, type, save.
 calendar-clock show; sleep 2.5; shot 2-month
 click ${DAY:-587 309} 1; shot 3-form
-type "Dentist"; click ${SAVE:-876 538} 1.5; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; shot 4-saved
-click ${DAY:-587 309} 1; shot 5-day; click ${EVENT:-640 92} 1.2; click 700 84 0.3; type -M ctrl -k a -m ctrl; type "Moved"; type -M ctrl -k Return -m ctrl; sleep 1.2; shot 5b-changed; until_there "SUMMARY:Moved" 1 "a change reaches the server"
+click 540 165 0.7; shot 3b-date; click 591 363 0.5; click 650 165 0.7; shot 3c-time; click 660 300 0.5; click 650 209 0.7; shot 3d-end; click 660 340 0.5; shot 3e-picked; click 640 84 0.4
+type "Dentist"; click ${SAVE:-876 538} 1.5; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; is "on the day and at the time picked" "$(grep -rhE "^DT(START|END)" ~/dav --include="*.ics" | grep -oE "2026[0-9T]+" | paste -sd " ")" "20261230T090000 20261230T103000"; shot 4-saved
+click ${PICKED:-657 309} 1; shot 5-day; click ${EVENT:-640 92} 1.2; click 700 84 0.3; type -M ctrl -k a -m ctrl; type "Moved"; type -M ctrl -k Return -m ctrl; sleep 1.2; shot 5b-changed; until_there "SUMMARY:Moved" 1 "a change reaches the server"
 calendar-clock agenda; sleep 1; shot 6-agenda
 is "agenda" "$(window)" agenda; type -k Escape; is "escape goes back" "$(window)" month; type -k Escape; is "and then closes it" "$(window)" closed
 calendar-clock show; sleep 1; click ${GEAR:-887 41} 1.5; shot 7-calendars; click 60 700 0.6; is "a click beside it closes it" "$(window)" closed
@@ -48,6 +49,7 @@ calendar-clock show; sleep 1; click ${GEAR:-887 41} 1.5; shot 7-calendars; click
 is "a sync after a change elsewhere" "$(python3 -B sync.py | jq -c '[.calendars[].status]')" '["ok"]'
 is "what was deleted elsewhere is gone, the rest stays" "$(python3 -B events.py 2026-12-01 2027-01-31 | jq -c '[.events[].title]')" '["Stays"]')
 
+calendar-clock show; sleep 1; click 887 41 1; click 390 207 0.8; click 400 207 1; is "it makes room for the accounts window" "$(window)" closed; shot 7b-online; pkill gnome-online; sleep 0.5; makoctl dismiss -a
 is "a reminder is a notification" "$(cd ~/app; python3 -B -c "import system; system.notify('Hello <b>', 'x', stays=True)"; sleep 0.5; makoctl list -j 2>/dev/null | jq -r '.. | .summary? // empty | if type=="object" then .data else . end' | head -1)" "Hello <b>"
 for theme in '{"dark":false}' '{"background":"#282828","foreground":"#ebdbb2","accent":"#d79921","font":"DejaVu Sans Mono"}'; do
   f=~/.config/calendar-clock/settings.json; echo "{\"theme\":$theme,\"position\":\"right\"}" >$f; sleep 0.7; calendar-clock show; sleep 1.2; shot "8-theme-$((n = ${n:-0} + 1))"; calendar-clock hide; sleep 0.3

@@ -14,6 +14,8 @@ Column {
   property var people: []        // {name, email} for the guests field
   property color foreground
   property string fontFamily
+  property var dateLocale: Qt.locale()
+  property int weekStart: 1
   property bool busy: false
   property string error: ""
   property bool confirming: false
@@ -213,6 +215,74 @@ Column {
     onAccepted: form.save()
   }
 
+  // A field with something to pick from below it while it has the keyboard. Typing stays possible,
+  // and the arrow keys go one step on or back.
+  component Helped: Field {
+    id: helped
+    property bool dismissed: false
+    default property alias help: popup.contentItem
+    signal stepped(int by)
+    onActiveFocusChanged: dismissed = false
+    onPressed: dismissed = false
+    Keys.priority: Keys.BeforeItem
+    Keys.onPressed: function(event) {
+      if (readOnly) return
+      if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) stepped(event.key === Qt.Key_Up ? 1 : -1)
+      else if (event.key === Qt.Key_Escape && popup.visible) dismissed = true
+      else return
+      event.accepted = true
+    }
+    Controls.Popup {
+      id: popup
+      y: helped.height + Theme.space(4)
+      margins: Theme.space(4)
+      padding: Theme.space(8)
+      focus: false
+      closePolicy: Controls.Popup.NoAutoClose
+      visible: helped.activeFocus && !helped.readOnly && !helped.dismissed && form.visible
+      background: Rectangle { radius: Theme.cornerRadius; color: Theme.background; border.width: 1; border.color: Qt.alpha(form.foreground, 0.3) }
+    }
+  }
+  component DateField: Helped {
+    id: dateField
+    signal moved()
+    function set(day) { text = day; moved() }
+    width: Theme.space(120)
+    readOnly: form.timesLocked
+    onEditingFinished: { var d = Events.parseDate(text); if (d !== "") set(d) }
+    onStepped: function(by) { var d = Events.parseDate(text); if (d !== "") set(Events.stepDate(d, by)) }
+    DateHelp {
+      value: Events.parseDate(dateField.text)
+      weekStart: form.weekStart
+      dateLocale: form.dateLocale
+      foreground: form.foreground
+      fontFamily: form.fontFamily
+      onPicked: function(day) { dateField.set(day); dateField.dismissed = true }
+    }
+  }
+  component TimeField: Helped {
+    id: timeField
+    property string after: ""  // the start, when this is the end on the same day
+    signal moved()
+    function set(time) { text = time; moved() }
+    visible: !form.allDay
+    width: Theme.space(70)
+    readOnly: form.timesLocked
+    onEditingFinished: { var t = Events.parseTime(text); if (t !== "") set(t) }
+    onStepped: function(by) { var t = Events.parseTime(text); if (t !== "") set(Events.stepTime(t, by)) }
+    TimeHelp {
+      value: Events.parseTime(timeField.text)
+      choices: Events.timeChoices(timeField.after).map(function(c) { return { time: c.time, note: c.length ? form.lengthLabel(c.length) : "" } })
+      foreground: form.foreground
+      fontFamily: form.fontFamily
+      onPicked: function(time) { timeField.set(time); timeField.dismissed = true }
+    }
+  }
+
+  function lengthLabel(minutes) {
+    return minutes < 60 ? texts.t("remind.minutes").arg(Theme.number(minutes)) : texts.t("remind.hours").arg(Theme.number(minutes / 60))
+  }
+
   component Line: Row {
     width: form.width
     spacing: Theme.space(10)
@@ -253,18 +323,13 @@ Column {
 
   Line {
     Label { text: form.texts.t("starts") }
-    Field {
+    DateField {
       id: startDay
-      width: Theme.space(120)
-      readOnly: form.timesLocked
-      onEditingFinished: { var d = Events.parseDate(text); if (d !== "") { text = d; form.startMoved() } }
+      onMoved: form.startMoved()
     }
-    Field {
+    TimeField {
       id: startTime
-      visible: !form.allDay
-      width: Theme.space(70)
-      readOnly: form.timesLocked
-      onEditingFinished: { var t = Events.parseTime(text); if (t !== "") { text = t; form.startMoved() } }
+      onMoved: form.startMoved()
     }
     GreenSwitch {
       anchors.verticalCenter: parent.verticalCenter
@@ -278,18 +343,14 @@ Column {
 
   Line {
     Label { text: form.texts.t("ends") }
-    Field {
+    DateField {
       id: endDay
-      width: Theme.space(120)
-      readOnly: form.timesLocked
-      onEditingFinished: { var d = Events.parseDate(text); if (d !== "") { text = d; form.rememberLength() } }
+      onMoved: form.rememberLength()
     }
-    Field {
+    TimeField {
       id: endTime
-      visible: !form.allDay
-      width: Theme.space(70)
-      readOnly: form.timesLocked
-      onEditingFinished: { var t = Events.parseTime(text); if (t !== "") { text = t; form.rememberLength() } }
+      after: endDay.text === startDay.text ? Events.parseTime(startTime.text) : ""
+      onMoved: form.rememberLength()
     }
   }
 
@@ -312,13 +373,10 @@ Column {
       onChanged: function(value) { form.rule = value; repeatChoice.value = Qt.binding(function() { return form.rule }) }
     }
     Label { visible: form.rule !== ""; width: implicitWidth; text: form.texts.t("until") }
-    Field {
+    DateField {
       id: untilField
       visible: form.rule !== ""
-      width: Theme.space(120)
-      readOnly: form.timesLocked
       placeholderText: form.texts.t("untilHint")
-      onEditingFinished: { var d = Events.parseDate(text); if (d !== "") text = d }
     }
   }
 

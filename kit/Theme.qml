@@ -8,6 +8,7 @@ import qs.Commons as Commons
 QtObject {
   readonly property color accent: Commons.Color.accent
   readonly property color urgent: Commons.Color.urgent
+  readonly property color background: Commons.Color.popups.background
   readonly property int cornerRadius: Style.cornerRadius
   readonly property int controlHeight: Style.spacing.controlHeight
 

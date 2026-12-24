@@ -5,6 +5,7 @@ import QtQuick
 QtObject {
   readonly property color accent: "#7aa2f7"
   readonly property color urgent: "#f7768e"
+  readonly property color background: "#1c1c1e"
   readonly property int cornerRadius: 6
   readonly property int controlHeight: 30
   readonly property int caption: 10

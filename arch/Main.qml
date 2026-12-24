@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "kit"
 import "Model.js" as Model
@@ -542,6 +543,8 @@ FocusScope {
       calendars: root.writableCalendars
       allCalendars: root.allCalendars
       people: root.people
+      dateLocale: root.labelLocale
+      weekStart: root.weekStart
       busy: helper.busy
       foreground: Theme.foreground
       fontFamily: Theme.family
@@ -637,6 +640,9 @@ FocusScope {
 
       function askOnline(command) {
         if (onlineHelper.busy) { onlineHelper.cancel(); return }
+        // This window lies over everything and would keep the mouse from the accounts window.
+        Quickshell.execDetached(["notify-send", "--app-name=Calendar Clock", "--icon=x-office-calendar", "--expire-time=20000", "--", strings.t("onlineAccounts"), strings.t("onlineAccountsHint")])
+        root.closeRequested()
         notice = ""
         onlineHelper.run(["accounts.py"].concat(command), "", function(answer) {
           if (answer.error === "cancelled") return

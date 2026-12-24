@@ -2,6 +2,7 @@
 screens use: the picked language, then its base language, then English."""
 
 import json
+import locale
 import re
 from pathlib import Path
 
@@ -53,3 +54,16 @@ def day(date):
     """"Thursday, 24 December" the way the language writes it."""
     names = {"dddd": t("weekdays").split("|")[date.weekday()], "MMMM": t("months").split("|")[date.month - 1], "d": str(date.day)}
     return re.sub(r"'([^']*)'|dddd|MMMM|d", lambda m: names.get(m[0], m[1]), t("dayFormat"))
+
+
+def time(clock):
+    """"18:05" the way the region writes it, "6:05 PM" in some."""
+    try:
+        locale.setlocale(locale.LC_TIME, "")
+        form, halves = locale.nl_langinfo(locale.T_FMT), (locale.nl_langinfo(locale.AM_STR), locale.nl_langinfo(locale.PM_STR))
+    except locale.Error:
+        return clock
+    hour = int(clock[:2])
+    if re.search(r"%[rIlp]", form) and all(halves):
+        return f"{hour % 12 or 12}:{clock[3:]} {halves[hour >= 12]}"
+    return clock.replace(":", ".") if "%H.%M" in form else clock

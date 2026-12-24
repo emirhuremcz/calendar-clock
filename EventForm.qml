@@ -16,6 +16,13 @@ Column {
   property string fontFamily
   property var dateLocale: Qt.locale()
   property int weekStart: 1
+  property string dateFormat: Qt.locale().dateFormat(Locale.ShortFormat)  // the region's, whatever the language
+  readonly property var dateStyle: Events.dateStyle(dateFormat)
+  function showDate(day) { return Events.showDate(day, dateStyle) }
+  function readDate(text) { return Events.parseDate(text, dateStyle) }
+  property var timeStyle: Events.systemTime()
+  function showTime(time) { return Events.showTime(time, timeStyle) }
+  function readTime(text) { return Events.parseTime(text, timeStyle) }
   property bool busy: false
   property string error: ""
   property bool confirming: false
@@ -52,8 +59,8 @@ Column {
     fill({ title: "", location: "", url: "", description: "", allDay: false, rrule: "", busy: true, private: false,
       reminders: [15], start: day + "T" + Events.two(hour) + ":00", end: "" })
     var end = Events.fromMinutes(Events.minutes(day, Events.two(hour) + ":00") + 60)
-    endDay.text = end.day
-    endTime.text = end.time
+    endDay.text = showDate(end.day)
+    endTime.text = showTime(end.time)
     length = 60
     titleField.forceActiveFocus()
   }
@@ -71,6 +78,7 @@ Column {
     waiting = null
     guestsField.found = []
     guestsField.text = (event.guests || []).map(function(g) { return g.email }).join(", ")
+    guestsField.done = guestsField.text
     titleField.text = event.title
     locationField.text = event.location
     linkField.text = event.url
@@ -81,16 +89,16 @@ Column {
     reminders = event.reminders.slice()
     var parts = Events.splitRule(event.rrule)
     rule = parts.rule
-    untilField.text = parts.until
-    startDay.text = event.start.slice(0, 10)
-    startTime.text = event.allDay ? "09:00" : event.start.slice(11, 16)
-    endDay.text = event.end.slice(0, 10)
-    endTime.text = event.allDay ? "10:00" : event.end.slice(11, 16)
+    untilField.text = showDate(parts.until)
+    startDay.text = showDate(event.start.slice(0, 10))
+    startTime.text = showTime(event.allDay ? "09:00" : event.start.slice(11, 16))
+    endDay.text = showDate(event.end.slice(0, 10))
+    endTime.text = showTime(event.allDay ? "10:00" : event.end.slice(11, 16))
     rememberLength()
   }
 
   function moment(dayField, timeField) {
-    var day = Events.parseDate(dayField.text), time = allDay ? "00:00" : Events.parseTime(timeField.text)
+    var day = form.readDate(dayField.text), time = allDay ? "00:00" : form.readTime(timeField.text)
     return day === "" || time === "" ? NaN : Events.minutes(day, time)
   }
 
@@ -104,8 +112,8 @@ Column {
     var start = moment(startDay, startTime)
     if (isNaN(start)) return
     var end = Events.fromMinutes(start + length)
-    endDay.text = end.day
-    if (!allDay) endTime.text = end.time
+    endDay.text = showDate(end.day)
+    if (!allDay) endTime.text = showTime(end.time)
   }
 
   function setAllDay(on) {
@@ -125,7 +133,7 @@ Column {
     var number = Theme.number
     if (allDay) {
       var days = Math.ceil(minutes / 1440), clock = days * 1440 - minutes
-      var time = Events.two(Math.floor(clock / 60)) + ":" + Events.two(clock % 60)
+      var time = showTime(Events.two(Math.floor(clock / 60)) + ":" + Events.two(clock % 60))
       if (days <= 0) return texts.t("remind.sameDay").arg(time)
       return days === 1 ? texts.t("remind.dayBefore").arg(time) : texts.t("remind.daysBefore").arg(number(days)).arg(time)
     }
@@ -135,12 +143,12 @@ Column {
   }
 
   function values() {
-    var from = Events.parseDate(startDay.text), to = Events.parseDate(endDay.text)
-    var fromTime = Events.parseTime(startTime.text), toTime = Events.parseTime(endTime.text)
+    var from = form.readDate(startDay.text), to = form.readDate(endDay.text)
+    var fromTime = form.readTime(startTime.text), toTime = form.readTime(endTime.text)
     if (from === "" || to === "" || (!allDay && (fromTime === "" || toTime === ""))) { error = "bad-time"; return null }
     var guests = calendar.canInvite ? Events.parseGuests(guestsField.text) : oldGuests
     if (guests === null) { error = "bad-guest"; return null }
-    var until = Events.parseDate(untilField.text)
+    var until = form.readDate(untilField.text)
     if (rule !== "" && untilField.text.trim() !== "" && (until === "" || until < from)) { error = "bad-repeat"; return null }
     return {
       title: titleField.text.trim(), location: locationField.text.trim(), url: linkField.text.trim(),
@@ -247,13 +255,13 @@ Column {
   component DateField: Helped {
     id: dateField
     signal moved()
-    function set(day) { text = day; moved() }
+    function set(day) { text = form.showDate(day); moved() }
     width: Theme.space(120)
     readOnly: form.timesLocked
-    onEditingFinished: { var d = Events.parseDate(text); if (d !== "") set(d) }
-    onStepped: function(by) { var d = Events.parseDate(text); if (d !== "") set(Events.stepDate(d, by)) }
+    onEditingFinished: { var d = form.readDate(text); if (d !== "") set(d) }
+    onStepped: function(by) { var d = form.readDate(text); if (d !== "") set(Events.stepDate(d, by)) }
     DateHelp {
-      value: Events.parseDate(dateField.text)
+      value: form.readDate(dateField.text)
       weekStart: form.weekStart
       dateLocale: form.dateLocale
       foreground: form.foreground
@@ -265,15 +273,16 @@ Column {
     id: timeField
     property string after: ""  // the start, when this is the end on the same day
     signal moved()
-    function set(time) { text = time; moved() }
+    function set(time) { text = form.showTime(time); moved() }
     visible: !form.allDay
-    width: Theme.space(70)
+    width: Theme.space(form.timeStyle.twelve ? 96 : 70)
     readOnly: form.timesLocked
-    onEditingFinished: { var t = Events.parseTime(text); if (t !== "") set(t) }
-    onStepped: function(by) { var t = Events.parseTime(text); if (t !== "") set(Events.stepTime(t, by)) }
+    onEditingFinished: { var t = form.readTime(text); if (t !== "") set(t) }
+    onStepped: function(by) { var t = form.readTime(text); if (t !== "") set(Events.stepTime(t, by)) }
     TimeHelp {
-      value: Events.parseTime(timeField.text)
-      choices: Events.timeChoices(timeField.after).map(function(c) { return { time: c.time, note: c.length ? form.lengthLabel(c.length) : "" } })
+      implicitWidth: Theme.space(form.timeStyle.twelve ? 180 : 150)
+      value: form.readTime(timeField.text)
+      choices: Events.timeChoices(timeField.after).map(function(c) { return { time: c.time, label: form.showTime(c.time), note: c.length ? form.lengthLabel(c.length) : "" } })
       foreground: form.foreground
       fontFamily: form.fontFamily
       onPicked: function(time) { timeField.set(time); timeField.dismissed = true }
@@ -350,7 +359,7 @@ Column {
     }
     TimeField {
       id: endTime
-      after: endDay.text === startDay.text ? Events.parseTime(startTime.text) : ""
+      after: endDay.text === startDay.text ? form.readTime(startTime.text) : ""
       onMoved: form.rememberLength()
     }
   }
@@ -405,9 +414,16 @@ Column {
           found = []
           text = next.text
           cursorPosition = next.cursor
+          done = next.cursor === next.text.length ? next.text : ""
           forceActiveFocus()
         }
-        onTextEdited: { at = 0; found = Events.suggestGuests(form.people, text, cursorPosition, 5) }
+        property string done: ""  // the guests that are complete
+        onTextEdited: {
+          at = 0
+          var next = cursorPosition === text.length ? Events.continueGuests(done, text) : text
+          if (next !== text) { text = next; cursorPosition = next.length }
+          found = Events.suggestGuests(form.people, text, cursorPosition, 5)
+        }
         onReadOnlyChanged: found = []
         Keys.priority: Keys.BeforeItem
         Keys.onPressed: function(event) {

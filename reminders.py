@@ -62,7 +62,7 @@ def message(start, event, now):
     begin, today = datetime.fromtimestamp(start, events.LOCAL), datetime.fromtimestamp(now, events.LOCAL).date()
     distance = (begin.date() - today).days
     day = words.t("today") if distance == 0 else words.t("tomorrow") if distance == 1 else words.day(begin)
-    parts = [day if event["allDay"] else f"{day} {begin:%H:%M} – {event['endTime']}", event["location"][:120]]
+    parts = [day if event["allDay"] else f"{day} {words.time(f'{begin:%H:%M}')} – {words.time(event['endTime'])}", event["location"][:120]]
     body = "\n".join(part for part in parts if part)
     return " ".join(event["title"].split())[:120] or words.t("details"), escape(body)
 

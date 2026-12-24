@@ -61,10 +61,10 @@ function dotColors(events, calendars, limit) {
 }
 
 // "09:00 – 10:30", with an arrow where the event runs past this day.
-function timeLabel(event, day, allDay) {
+function timeLabel(event, day, allDay, style) {
   if (event.allDay) return allDay
-  var start = event.firstDay < day ? "…" : event.startTime
-  var end = event.lastDay > day ? "…" : event.endTime
+  var start = event.firstDay < day ? "…" : showTime(event.startTime, style)
+  var end = event.lastDay > day ? "…" : showTime(event.endTime, style)
   return start === end ? start : start + " – " + end
 }
 
@@ -77,22 +77,76 @@ function shortText(value, limit) {
 
 // ---- The form
 
-// "9", "930", "9.30" and "9:30" all mean 09:30 or 09:00; "" when it is no time.
-function parseTime(value) {
-  var m = /^\s*(\d{1,2})(?:[:.\s]?(\d{2}))?\s*$/.exec(String(value))
+// How times are written, from a short format such as "HH:mm" or "h:mm Ap" and the words for its halves.
+function timeStyle(format, am, pm) {
+  var plain = String(format || "").replace(/'[^']*'/g, ""), found = /([hH]{1,2})([:.])m/.exec(plain)
+  if (!found) return { twelve: false, padded: true, mark: ":", first: false, am: "", pm: "" }
+  var half = plain.search(/a/i)
+  return { twelve: half >= 0, padded: found[1].length === 2, mark: found[2], first: half >= 0 && half < found.index, am: am || "AM", pm: pm || "PM" }
+}
+
+// The region's, whatever the language of the words.
+function systemTime() {
+  if (typeof Qt === "undefined") return timeStyle("")
+  var locale = Qt.locale()
+  return timeStyle(locale.timeFormat(1), locale.amText, locale.pmText)  // 1 is Locale.ShortFormat, a name only QML knows
+}
+
+// "18:00" as it is, or as "6:00 PM".
+function showTime(time, style) {
+  if (!/^\d\d:\d\d$/.test(time)) return time
+  style = style || systemTime()
+  var h = Number(time.slice(0, 2)), shown = style.twelve ? h % 12 || 12 : h
+  var clock = (style.padded ? two(shown) : shown) + style.mark + time.slice(3)
+  if (!style.twelve) return clock
+  var half = h < 12 ? style.am : style.pm
+  return style.first ? half + " " + clock : clock + " " + half
+}
+
+// "9", "930", "9.30" and "9:30" all mean 09:30 or 09:00, and "6 pm" means 18:00; "" when it is no time.
+function parseTime(value, style) {
+  var text = String(value).trim().toLowerCase(), half = ""
+  var words = [["am", "am"], ["a.m.", "am"], ["pm", "pm"], ["p.m.", "pm"]]
+  if (style && style.twelve) words = [[style.am.toLowerCase(), "am"], [style.pm.toLowerCase(), "pm"]].concat(words)
+  for (var i = 0; i < words.length && half === ""; i++) {
+    var word = words[i][0]
+    if (text.slice(-word.length) === word) { half = words[i][1]; text = text.slice(0, -word.length).trim() }
+    else if (text.slice(0, word.length) === word) { half = words[i][1]; text = text.slice(word.length).trim() }
+  }
+  var m = /^(\d{1,2})(?:[:.\s]?(\d{2}))?$/.exec(text)
   if (!m) return ""
   var h = Number(m[1]), min = Number(m[2] || 0)
+  if (half !== "") { if (h < 1 || h > 12) return ""; h = h % 12 + (half === "pm" ? 12 : 0) }
   return h < 24 && min < 60 ? two(h) + ":" + two(min) : ""
 }
 
-// yyyy-mm-dd, or day first as in 24.12.2026; "" when there is no such day.
-function parseDate(value) {
-  var text = String(value).trim(), m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text), y, mo, d
-  if (m) { y = m[1]; mo = m[2]; d = m[3] }
-  else if ((m = /^(\d{1,2})[.\/]\s*(\d{1,2})[.\/]\s*(\d{4})\.?$/.exec(text))) { y = m[3]; mo = m[2]; d = m[1] }
-  else return ""
+// How dates are written, from a short format such as "dd. MM. yyyy." or "M/d/yy": the order of
+// the parts, what stands between them and after them.
+function dateStyle(format) {
+  var plain = String(format || "").replace(/'[^']*'/g, "").replace(/[^dMy.\/-]/g, "")
+  var order = plain.replace(/[^dMy]/g, "").replace(/(.)\1+/g, "$1"), mark = /[.\/-]/.exec(plain)
+  if (["dMy", "Mdy", "yMd"].indexOf(order) < 0 || !mark) return { order: "yMd", mark: "-", end: "" }
+  return { order: order, mark: mark[0], end: /\.$/.test(plain) ? "." : "" }
+}
+
+function showDate(day, style) {
+  var p = String(day).split("-")
+  if (p.length !== 3) return ""
+  var parts = { y: p[0], M: p[1], d: p[2] }
+  return style.order.split("").map(function(part) { return parts[part] }).join(style.mark) + style.end
+}
+
+// yyyy-mm-dd from that, from 24.12.2026 or from 2026-12-24, which are clear anywhere; "" when there
+// is no such day.
+function parseDate(value, style) {
+  var m = /^(\d{1,4})([.\/-])\s*(\d{1,2})[.\/-]\s*(\d{1,4})\.?$/.exec(String(value).trim()), y, mo, d
+  if (!m) return ""
+  if (m[1].length === 4) { y = m[1]; mo = m[3]; d = m[4] }
+  else if (m[4].length !== 4) return ""
+  else if (style && style.order === "Mdy" && m[2] === style.mark) { mo = m[1]; d = m[3]; y = m[4] }
+  else { d = m[1]; mo = m[3]; y = m[4] }
   var date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)))
-  if (Number(y) < 1900 || date.getUTCMonth() !== Number(mo) - 1) return ""
+  if (Number(y) < 1900 || date.getUTCMonth() !== Number(mo) - 1 || date.getUTCDate() !== Number(d)) return ""
   return date.toISOString().slice(0, 10)
 }
 
@@ -202,6 +256,16 @@ function suggestGuests(people, value, cursor, limit) {
 
 function pickGuest(value, cursor, email) {
   var at = guestAt(value, cursor)
-  var before = value.slice(0, at.from) + (at.from > 0 ? " " : "") + email + ", "
-  return { text: before + value.slice(at.to).replace(/^[,;]\s*/, ""), cursor: before.length }
+  var before = value.slice(0, at.from) + (at.from > 0 ? " " : "") + email, after = value.slice(at.to).replace(/^[,;\s]+/, "")
+  return { text: before + (after === "" ? "" : ", " + after), cursor: before.length }
+}
+
+// The comma comes with the next guest: when something is typed behind the guests that were there,
+// or a space behind a whole address.
+function continueGuests(done, value) {
+  if (done !== "" && value.length > done.length && value.slice(0, done.length) === done) {
+    var rest = value.slice(done.length)
+    return /^\s*[,;]/.test(rest) ? value : done + ", " + rest.replace(/^\s+/, "")
+  }
+  return value.replace(/([^\s@,;]+@[^\s@,;]+\.[^\s@,;]+)\s$/, "$1, ")
 }

@@ -6,7 +6,7 @@ ListView {
   id: help
 
   property string value: ""        // HH:MM
-  property var choices: []         // [{time, note}]
+  property var choices: []         // [{time, label, note}]
   property color foreground
   property string fontFamily
   signal picked(string time)
@@ -38,7 +38,7 @@ ListView {
       anchors.leftMargin: Theme.space(10)
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
-      text: row.modelData.time
+      text: row.modelData.label
       color: help.foreground
       font.family: help.fontFamily
       font.pixelSize: Theme.body

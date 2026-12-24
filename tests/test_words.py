@@ -47,4 +47,12 @@ class Words(unittest.TestCase):
             for text, code in (("pt-BR\n", "pt-BR"), ("../x", "en"), ("", "en")): f.seek(0); f.truncate(); f.write(text); f.flush(); self.assertEqual(system.language(), code)
 
 
+class Times(unittest.TestCase):
+    def test_the_region_decides(self):
+        import locale
+        for form, am, pm, evening in (("%T", "", "", "18:05"), ("%r", "AM", "PM", "6:05 PM"), ("%H.%M.%S", "", "", "18.05"), ("%H:%M:%S", "AM", "PM", "18:05")):
+            with mock.patch.object(locale, "setlocale"), mock.patch.object(locale, "nl_langinfo", {locale.T_FMT: form, locale.AM_STR: am, locale.PM_STR: pm}.get): self.assertEqual(words.time("18:05"), evening)
+        with mock.patch.object(locale, "setlocale", side_effect=locale.Error): self.assertEqual(words.time("09:00"), "09:00")
+
+
 unittest.main()

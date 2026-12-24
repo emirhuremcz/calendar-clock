@@ -20,6 +20,7 @@ printf '[server]\nhosts = localhost:5232\nssl = True\ncertificate = /srv/cert.pe
 radicale --config ~/radicale.conf >~/radicale.log 2>&1 & for i in {1..50}; do curl -s https://localhost:5232/ >/dev/null && break; sleep 0.1; done
 curl -s -u ana:x -X MKCALENDAR https://localhost:5232/ana/work/ -o /dev/null -w '' --data '<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop><d:displayname>Work</d:displayname></d:prop></d:set></c:mkcalendar>'
 
+calendar-clock toggle bottom left; sleep 0.8; under() { grim -g "20,840 200x40" - | md5sum; }; low=$(under); calendar-clock toggle top center; sleep 0.8; is "opens where the KDE widget says" "$([[ $low != "$(under)" ]] && echo moved) $(window)" "moved closed"; calendar-clock stop; sleep 0.5
 is "starts by itself on toggle" "$(calendar-clock toggle; calendar-clock status)" ok; sleep 2; shot 1-empty
 is "no complaints" "$(quickshell -p ~/app log 2>/dev/null | grep -cE 'ERROR|WARN scene|TypeError|ReferenceError')" 0
 quickshell -p ~/app log 2>/dev/null | grep -E 'ERROR|WARN scene|TypeError|ReferenceError' | head -20

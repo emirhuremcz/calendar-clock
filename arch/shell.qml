@@ -11,10 +11,11 @@ ShellRoot {
   id: shell
 
   property bool open: false
+  property var place: ({})  // where KDE's widget says it is
   readonly property var settings: { try { var found = JSON.parse(file.text() || "{}"); return found && typeof found === "object" && !Array.isArray(found) ? found : ({}) } catch (e) { return ({}) } }
   // Where the clock usually is: in KDE's panel at the bottom right, elsewhere in the middle of a bar on top.
-  readonly property string side: ["left", "center", "right"].indexOf(settings.position) >= 0 ? settings.position : Theme.kde ? "right" : "center"
-  readonly property bool atBottom: ["top", "bottom"].indexOf(settings.edge) >= 0 ? settings.edge === "bottom" : Theme.kde
+  readonly property string side: ["left", "center", "right"].indexOf(settings.position) >= 0 ? settings.position : place.side ? place.side : Theme.kde ? "right" : "center"
+  readonly property bool atBottom: ["top", "bottom"].indexOf(settings.edge) >= 0 ? settings.edge === "bottom" : place.edge ? place.edge === "bottom" : Theme.kde
 
   function change(name, value) {
     var next = Object.assign({}, settings)
@@ -37,6 +38,9 @@ ShellRoot {
     function toggle(): void { shell.open = !shell.open }
     // Not "show": quickshell would take that for a command of its own.
     function present(): void { shell.open = true }
+    function put(edge: string, side: string): void {
+      if (["top", "bottom"].indexOf(edge) >= 0 && ["left", "center", "right"].indexOf(side) >= 0) shell.place = { edge: edge, side: side }
+    }
     function dismiss(): void { shell.open = false }
     function agenda(): void { shell.open = true; main.showAgenda() }
     function state(): string { return shell.open ? main.view : "closed" }

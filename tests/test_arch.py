@@ -28,6 +28,10 @@ class Arch(unittest.TestCase):
             words = set(re.findall(r'strings\.tn?\("([\w.]+)"', "".join(p.read_text() for p in Path(folder).glob("*.qml")))); import json
             self.assertEqual(words - set(json.loads((CODE / "i18n/en.json").read_text())), {"error.", "status."} & words)
 
+    def test_the_kde_widget(self):
+        import json; meta = json.loads((ARCH / "plasmoid/metadata.json").read_text()); self.assertEqual(meta["KPlugin"]["Id"], json.loads((CODE / "manifest.json").read_text())["id"])
+        self.assertIn('"calendar-clock toggle "', (ARCH / "plasmoid/contents/ui/main.qml").read_text())
+
     def test_language(self):
         for env, code in (({"LANG": "hr_HR.UTF-8"}, "hr-HR"), ({"LANG": "pt_BR.UTF-8", "LC_ALL": "de_DE"}, "de-DE"), ({"LANGUAGE": "fr:en", "LANG": "en_US"}, "fr"), ({"LANG": "C"}, "en"), ({}, "en")):
             with mock.patch.dict(os.environ, env, clear=True): self.assertEqual(system.language(), code)

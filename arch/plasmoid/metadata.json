@@ -1,0 +1,15 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [{ "Name": "emirhuremcz" }],
+    "Category": "Date and Time",
+    "Description": "The time in the panel; a click opens Calendar Clock",
+    "Icon": "x-office-calendar",
+    "Id": "io.github.emirhuremcz.calendar-clock",
+    "License": "MIT",
+    "Name": "Calendar Clock",
+    "Website": "https://github.com/emirhuremcz/calendar-clock"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": ["org.kde.plasma.time", "org.kde.plasma.date"]
+}

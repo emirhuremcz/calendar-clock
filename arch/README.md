@@ -5,13 +5,18 @@ place panels (GNOME does not). It takes colors and font from KDE, and light or d
 
 ## Install
 
-Download the package from [Releases](https://github.com/emirhuremcz/calendar-clock/releases) and install it:
+Build the package yourself, as your own user, from the exact commit of version 1.3.2:
 
 ```bash
-sudo pacman -U calendar-clock-*-any.pkg.tar.zst
+sudo pacman -S --needed base-devel git
+git clone https://github.com/emirhuremcz/calendar-clock.git
+cd calendar-clock
+git checkout --detach 4377ef308e677e200fb0cb3f3d09012368e64c22
+arch/package .
+sudo pacman -U calendar-clock-1.3.2-1-any.pkg.tar.zst
 ```
 
-Or build it yourself first, from a checkout of this repository and as your own user, with `arch/package .`
+The package is made only from the files of that commit; nothing else is downloaded to build it.
 
 Everything it needs comes from the Arch repositories.
 

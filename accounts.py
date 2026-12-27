@@ -297,17 +297,28 @@ def credentials(user, password, auth):
     return requests.auth.HTTPBasicAuth(user.encode("utf-8"), password.encode("utf-8"))
 
 
+def host_and_port(url):
+    """(host, port) of an https address, None for any other."""
+    if "\\" in url:
+        return None  # read as one host here and as another by requests
+    try:
+        parts = urlsplit(url)
+        return (parts.hostname, parts.port or 443) if parts.scheme == "https" and parts.hostname else None
+    except ValueError:
+        return None
+
+
 def same_site(first, second):
-    """https, and the same host or one beside it, as p12-caldav.icloud.com is to
-    caldav.icloud.com. The password goes nowhere else."""
-    a, b = urlsplit(first), urlsplit(second)
-    if b.scheme != "https" or not a.hostname or not b.hostname:
+    """Whether the password for first may go to second: only to the same host and
+    port. iCloud alone names another host, the numbered one that holds the
+    account, as p12-caldav.icloud.com for caldav.icloud.com."""
+    a, b = host_and_port(first), host_and_port(second)
+    if not a or not b:
         return False
-    if a.netloc.rpartition("@")[2].lower() == b.netloc.rpartition("@")[2].lower():
+    if a == b:
         return True
-    site = a.hostname.split(".")[-2:]
-    # Two short labels, such as co.uk, are shared by strangers.
-    return len(site) == 2 and len(site[0]) > 3 and b.hostname.split(".")[-2:] == site and b.port is None
+    return (a in (("caldav.icloud.com", 443), ("contacts.icloud.com", 443)) and b[1] == 443
+            and re.fullmatch(r"p[0-9]+-" + re.escape(a[0]), b[0]) is not None)
 
 
 class Server:

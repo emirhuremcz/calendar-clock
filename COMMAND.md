@@ -58,7 +58,7 @@ Others:
 | `--title TEXT` | `edit` | the new title |
 | `--ids` | `list` | also shows calendar ids and UIDs |
 | `--notify` | `add`, `edit`, `delete` | lets the server write to the guests |
-| `--no-sync` | `add`, `edit`, `delete` | keeps the change here until the next sync; good for many changes in a row |
+| `--no-sync` | `add`, `edit`, `delete` | keeps the change here until the next sync; good for many changes in a row. Refused for an event with guests in a Google calendar |
 | `--json` | all | answers in JSON |
 
 ## Examples
@@ -102,7 +102,7 @@ uid=$(calendar-clock add "Backup" --start 22:00 --json | jq -r .uid)
 ## Good to know
 
 - A change is sent at once. Offline it waits and goes with a later sync; only an event with guests in a Google calendar
-  needs a connection right away.
+  needs a connection right away. Google is told of that one at once, so `--no-sync` refuses it and changes nothing.
 - A repeating event is changed or deleted as a whole series.
 - An event with guests is refused without `--notify`, because the server writes to them as soon as the change arrives.
 - Events others invited you to, read-only calendars and calendars that are switched off cannot be changed.

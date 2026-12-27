@@ -67,6 +67,17 @@ class Cli(unittest.TestCase):
         for command in (("edit", "k", "tudji", "--title", "y", "--notify"), ("delete", "k", "tudji", "--notify")): self.assertEqual(self.cli(*command, "--no-sync", code=1)["error"], "invited")
         self.assertNotIn("\x1b", self.cli("list", "2026-12-24", raw=True)); self.assertNotIn("\x1b", self.cli("get", "k", "tudji", raw=True))
 
+    def test_no_sync_holds_back_google_guests(self):
+        path = Path(self.env["XDG_CONFIG_HOME"]) / "calendar-clock/calendars.json"; config = json.loads(path.read_text())
+        config["calendars"][0] |= {"auth": "google", "url": "https://localhost:1/caldav/v2/ja%40x.cz/events/"}; path.write_text(json.dumps(config))
+        start = ("--start", "2026-12-28T10:00")
+        def held(*command):
+            answer = self.cli(*command, "--notify", "--no-sync", code=1); self.assertEqual(answer["error"], "google-guests"); self.assertIn("--no-sync", answer["message"])
+        held("add", "x", *start, "--guest", "a@b.cz"); self.assertEqual(list(self.folder.glob("*.ics")), [])
+        uid = self.add("Bez gostiju", *start); held("edit", "k", uid, "--guest", "a@b.cz")
+        file = self.folder / "g.ics"; file.write_text(GUEST.replace("x@y.cz", "ja@x.cz").replace("ATTENDEE:mailto:ja@x.cz", "ATTENDEE:mailto:a@b.cz"), newline=""); before = file.read_bytes()
+        held("edit", "k", "tudji", "--title", "y"); held("edit", "k", "tudji", "--guest", "none"); held("delete", "k", "tudji"); self.assertEqual(file.read_bytes(), before)
+
     def test_the_guide_has_every_option(self):
         guide = (CODE / "COMMAND.md").read_text(); import re
         for command in ("calendars", "list", "get", "add", "edit", "delete", "sync"):

@@ -29,6 +29,8 @@ class Trouble(Exception):
 
 
 def message(code):
+    if code == "google-guests":
+        return "Google is told of an event with guests at once, so --no-sync cannot hold it back. Nothing was changed."
     texts = json.loads((HERE / "i18n/en.json").read_text(encoding="utf-8"))
     return texts.get(f"error.{code}", texts["error.failed"]) + (" (--notify)" if code == "ask-guests" else "")
 
@@ -144,7 +146,12 @@ def fields_of(args, old=None):
         fields["private"] = args.private
     if not fields:
         raise Trouble("nothing", "Nothing to change was given")
-    return fields | ({"notify": True} if args.notify else {})
+    return fields | how(args)
+
+
+def how(args):
+    """What edit.py has to know besides the event itself."""
+    return ({"notify": True} if args.notify else {}) | ({"local": True} if args.no_sync else {})
 
 
 # ---- Calendars
@@ -280,7 +287,7 @@ def do_edit(args):
 
 def do_delete(args):
     cal = target(args.calendar)
-    run("edit.py", "delete", cal["id"], args.uid, fields={"notify": True} if args.notify else {})
+    run("edit.py", "delete", cal["id"], args.uid, fields=how(args))
     return finish(args, cal, args.uid, "Deleted")
 
 
@@ -308,7 +315,7 @@ def parser():
 
     def writes(made):
         made.add_argument("--notify", action="store_true", help="let the server write to the guests; needed when there are any")
-        made.add_argument("--no-sync", action="store_true", help="do not send now; the next sync does")
+        made.add_argument("--no-sync", action="store_true", help="do not send now; the next sync does. Refused for an event with guests in a Google calendar")
 
     def options(made, new):
         made.add_argument("--start", metavar="WHEN", required=new, help='2026-12-28T10:00, "tomorrow 10:00" or 10:00; a date alone is a whole day')

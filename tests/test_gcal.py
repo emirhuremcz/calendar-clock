@@ -67,6 +67,16 @@ class Google(unittest.TestCase):
         self.refused("no-answer", "delete", "g", "u1", {"notify": True}); self.assertTrue((self.folder / "a.ics").exists())
         self.fail = {}; edit.change("delete", "g", "u1", {"notify": True}); self.assertEqual(self.sent[-1][:2], ("DELETE", {"sendUpdates": "all"})); self.assertFalse((self.folder / "a.ics").exists())
 
+    def test_nothing_goes_out_when_it_should_wait(self):
+        wait = {"notify": True, "local": True}
+        self.refused("google-guests", "create", "g", None, FIELDS | wait); self.assertEqual(list(self.folder.iterdir()), [])
+        self.keep(); before = (self.folder / "a.ics").read_bytes()
+        for fields in ({"title": "Novi"}, {"start": "2026-12-25T18:00", "end": "2026-12-25T19:00"}, {"guests": [ANA, "b@x.cz"]}, {"guests": []}): self.refused("google-guests", "update", "g", "u1", fields | wait)
+        self.refused("google-guests", "delete", "g", "u1", wait)
+        self.assertEqual((self.sent, (self.folder / "a.ics").read_bytes()), ([], before))
+        uid = edit.change("create", "g", None, FIELDS | wait | {"guests": []}); edit.change("update", "g", uid, {"title": "Novi", "local": True})  # without guests it waits here
+        self.refused("google-guests", "update", "g", uid, {"guests": [ANA]} | wait); edit.change("delete", "g", uid, {"local": True}); self.assertEqual(self.sent, [])
+
     def test_answer(self):
         (self.folder / "p.ics").write_text(edit.new_text("p1", FIELDS | {"guests": [ME, ANA]}, "sef@x.cz"), newline="")
         self.there = [{"id": "e9", "attendees": [{"email": "sef@x.cz", "organizer": True}, {"email": ME, "self": True, "responseStatus": "needsAction", "comment": "c"}, {"email": ANA}]}]

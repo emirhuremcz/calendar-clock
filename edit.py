@@ -14,6 +14,9 @@ guests is a list of addresses. The server writes to them by itself as soon as
 the change arrives, so an event with guests needs "notify": true, also to be
 deleted; the form sets it once the question was answered.
 
+"local": true refuses a change that could not wait for the next sync: Google is
+told of an event with guests at once.
+
 A change touches the whole series. Everything in the file this does not know
 about is kept as it was.
 """
@@ -364,8 +367,10 @@ def writable(cal_id):
     return store.calendar_folder(cal_id), events.sender(entry) if events.can_invite(entry) else "", entry
 
 
-def tell_google(entry, action, uid, old, new):
+def tell_google(entry, action, uid, old, new, local=False):
     """An event with guests goes to Google at once; the next sync brings it back."""
+    if local:
+        raise Refused("google-guests")
     import gcal  # only here, since most changes do without it
     try:
         return gcal.send(entry, action, uid, old, new)
@@ -379,19 +384,19 @@ def change(action, cal_id, uid, fields):
         uid = str(uuid.uuid4())
         text = new_text(uid, fields, me)
         if entry.get("auth") == "google" and fields.get("guests"):
-            return tell_google(entry, action, uid, "", text)
+            return tell_google(entry, action, uid, "", text, fields.get("local"))
         write(folder / f"{uid}.ics", text)
         return uid
     path, text = find(folder, uid)
     if action == "update":
         new = changed_text(text, fields, me)
         if entry.get("auth") == "google" and involves_guests(ics.unfold(text), fields):
-            return tell_google(entry, action, uid, text, new)
+            return tell_google(entry, action, uid, text, new, fields.get("local"))
         write(path, new)
         return uid
     check_guests(ics.unfold(text), fields, me)
     if entry.get("auth") == "google" and involves_guests(ics.unfold(text)):
-        tell_google(entry, action, uid, text, "")
+        tell_google(entry, action, uid, text, "", fields.get("local"))
     path.unlink()
     if not any(folder.glob("*.ics")):
         # vdirsyncer takes an empty calendar for an accident and stops; this

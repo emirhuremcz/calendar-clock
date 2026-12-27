@@ -103,9 +103,33 @@ class Accounts(unittest.TestCase):
 class Rules(unittest.TestCase):
     def test_same_site(self):
         yes = accounts.same_site
-        self.assertTrue(yes("https://caldav.icloud.com/", "https://p12-caldav.icloud.com/x"))
-        for a, b in (("https://a.cz/", "http://a.cz/"), ("https://dav.dobar.cz/", "https://dav.losi.cz/"), ("https://a.co.uk/", "https://b.co.uk/"), ("https://dobar.cz/", "https://dobar.cz.losi.cz/")):
+        for a, b in (("https://a.cz/", "https://A.cz:443/x"), ("https://a.cz:8443/", "https://a.cz:8443/x"),
+                     ("https://caldav.icloud.com/", "https://p12-caldav.icloud.com/x"), ("https://caldav.icloud.com/", "https://p12-caldav.icloud.com:443/x"),
+                     ("https://contacts.icloud.com/", "https://p7-contacts.icloud.com/x")):
+            self.assertTrue(yes(a, b), (a, b))
+        for a, b in (("https://a.cz/", "http://a.cz/"), ("https://a.cz/", "https://a.cz:8443/"), ("https://a.cz/", "https://a.cz:x/"),
+                     ("https://dav.dobar.cz/", "https://dav.losi.cz/"), ("https://a.co.uk/", "https://b.co.uk/"), ("https://dobar.cz/", "https://dobar.cz.losi.cz/"),
+                     ("https://ana.duckdns.org/", "https://marko.duckdns.org/"), ("https://dav.firma.cz/", "https://www.firma.cz/"),
+                     ("https://a.cz/", "https://losi.cz\\@a.cz/"), ("https://a.cz/", "https://a.cz@losi.cz/"),
+                     ("https://caldav.icloud.com/", "https://p12-contacts.icloud.com/"), ("https://caldav.icloud.com/", "https://www.icloud.com/"),
+                     ("https://caldav.icloud.com/", "https://p12-caldav.icloud.com:8443/"), ("https://caldav.icloud.com/", "https://p12-caldav.icloud.com.losi.cz/"),
+                     ("https://caldav.icloud.com/", "https://px-caldav.icloud.com/"), ("https://p12-caldav.icloud.com/", "https://p13-caldav.icloud.com/")):
             self.assertFalse(yes(a, b), (a, b))
+
+    def test_password_stays(self):
+        """A redirect or a discovered address on a neighbour's host gets no request at all."""
+        asked = []
+
+        class Answer:
+            status_code, headers = 302, {"Location": "https://marko.duckdns.org/dav/"}
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+
+        server = accounts.Server("https://ana.duckdns.org/", "ana", "tajna")
+        with mock.patch.object(server.session, "request", lambda method, url, **_: asked.append(url) or Answer()):
+            self.assertEqual(server.ask("https://ana.duckdns.org/", "")[0], 0)
+            self.assertEqual(server.ask("https://marko.duckdns.org/dav/", "")[0], 0)
+        self.assertEqual(asked, ["https://ana.duckdns.org/"])
 
     def test_addresses(self):
         self.assertEqual(accounts.tidy_url("caldav.seznam.cz"), "https://caldav.seznam.cz")

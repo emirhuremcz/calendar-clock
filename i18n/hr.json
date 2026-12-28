@@ -67,6 +67,7 @@
   "error.bad-url": "Poveznica mora početi s http:// ili https://",
   "error.bad-repeat": "Provjerite kada ponavljanje završava",
   "error.bad-reminder": "Ovaj podsjetnik nije moguće postaviti",
+  "error.google-reminder": "Uz goste Google prima najviše pet podsjetnika, a za cijeli dan nijedan na sam dan",
   "error.not-found": "Ovaj događaj više ne postoji",
   "error.not-synced": "Ovaj kalendar još nije sinkroniziran",
   "error.busy": "Sinkronizacija još traje. Pokušajte ponovno za koji trenutak.",
@@ -175,6 +176,7 @@
     "other": "%1 događaja"
   },
   "notify.more": "još %1",
+  "notify.dropped": "Ova promjena nije zadržana: događaj je u međuvremenu promijenjen ili izbrisan na poslužitelju",
   "error.no-thunderbird": "Thunderbird s kalendarima nije pronađen",
   "removed": "Uklonjen",
   "addBack": "Vrati",

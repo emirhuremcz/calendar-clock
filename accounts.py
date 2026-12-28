@@ -50,6 +50,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -997,8 +998,18 @@ class Unsent(Exception):
 def send_first(cal_id):
     """Nothing that was changed here may be lost on the way out."""
     if store.load_state().get(cal_id, {}).get("pending"):
-        script = Path(__file__).with_name("sync.py")
-        subprocess.run([sys.executable, "-B", str(script)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        command = [sys.executable, "-B", str(Path(__file__).with_name("sync.py")), "--only", cal_id]
+        until = time.monotonic() + 120
+        while True:
+            done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=600)
+            try:
+                skipped = json.loads(done.stdout)["skipped"]
+            except (ValueError, KeyError, TypeError):
+                break
+            # Skipped while the calendar still waits: another sync is under way, which may have passed it.
+            if not skipped or time.monotonic() > until or not store.load_state().get(cal_id, {}).get("pending"):
+                break
+            time.sleep(0.5)
         if store.load_state().get(cal_id, {}).get("pending"):
             raise Unsent
 

@@ -39,6 +39,8 @@ Column {
   property bool secret: false
   property string rule: ""
   property var reminders: []
+  readonly property bool googleGuests: calendar.kind === "google" && calendar.canInvite === true && guestsField.text.trim() !== ""
+  readonly property var keptReminders: googleGuests ? Events.googleReminders(reminders) : reminders
   property int length: 60         // minutes, or days less one for whole days
 
   readonly property bool existing: original !== null
@@ -126,8 +128,8 @@ Column {
   }
 
   function toggleReminder(minutes) {
-    var list = reminders.filter(function(m) { return m !== minutes })
-    if (list.length === reminders.length) list.push(minutes)
+    var list = keptReminders.filter(function(m) { return m !== minutes })
+    if (list.length === keptReminders.length) list.push(minutes)
     reminders = list.sort(function(a, b) { return a - b })
   }
 
@@ -156,7 +158,7 @@ Column {
       title: titleField.text.trim(), location: locationField.text.trim(), url: linkField.text.trim(),
       description: notes.text.trim(), allDay: allDay,
       start: allDay ? from : from + "T" + fromTime, end: allDay ? to : to + "T" + toTime,
-      rrule: Events.joinRule(rule, until), busy: showAs, private: secret, reminders: reminders, guests: guests
+      rrule: Events.joinRule(rule, until), busy: showAs, private: secret, reminders: keptReminders, guests: guests
     }
   }
 
@@ -571,18 +573,28 @@ Column {
       width: form.fieldWidth
       spacing: Theme.space(6)
       Repeater {
-        model: Events.reminderChoices(form.allDay, form.reminders)
+        model: Events.reminderChoices(form.allDay, form.keptReminders).filter(function(m) { return !form.googleGuests || m >= 0 })
         Button {
           required property int modelData
           text: form.reminderLabel(modelData)
-          selected: form.reminders.indexOf(modelData) >= 0
-          enabled: !form.locked
+          selected: form.keptReminders.indexOf(modelData) >= 0
+          enabled: !form.locked && (selected || !form.googleGuests || form.keptReminders.length < 5)
           bordered: true
           fontSize: Theme.bodySmall
           foreground: form.foreground
           fontFamily: form.fontFamily
           onClicked: form.toggleReminder(modelData)
         }
+      }
+      Text {
+        width: parent.width
+        visible: !form.locked && form.keptReminders.length < form.reminders.length
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        text: form.texts.t("error.google-reminder")
+        color: Theme.faint(form.foreground, 1.5)
+        font.family: form.fontFamily
+        font.pixelSize: Theme.caption
       }
     }
   }

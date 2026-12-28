@@ -65,6 +65,7 @@
   "error.bad-url": "O link deve começar com http:// ou https://",
   "error.bad-repeat": "Verifique quando a repetição termina",
   "error.bad-reminder": "Este lembrete não pode ser definido",
+  "error.google-reminder": "Com convidados, o Google aceita no máximo cinco lembretes, e nenhum no próprio dia se durar o dia inteiro",
   "error.not-found": "Este evento não existe mais",
   "error.not-synced": "Este calendário ainda não foi sincronizado",
   "error.busy": "Ainda sincronizando. Tente de novo em instantes.",
@@ -167,6 +168,7 @@
     "other": "%1 eventos"
   },
   "notify.more": "+%1",
+  "notify.dropped": "Esta alteração não foi mantida: entretanto o evento foi alterado ou excluído no servidor",
   "error.no-thunderbird": "Nenhum Thunderbird com calendários foi encontrado",
   "removed": "Removida",
   "addBack": "Adicionar de volta",

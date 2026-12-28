@@ -34,7 +34,7 @@ def weekly(id, start, zone=PRAGUE, zone_name="Central Europe Standard Time", ski
 class Graph(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup); t = Path(tmp.name)
-        self.view, self.masters, self.sent, self.answers = [], [], [], {}
+        self.view, self.masters, self.sent, self.answers, self.far, self.asked = [], [], [], {}, [], []
         def request(session, method, url, params=None, json=None, headers=None, **k):
             body = {}
             if method != "GET":
@@ -42,6 +42,7 @@ class Graph(unittest.TestCase):
                 if status < 300: self.apply(method, url.rpartition("/")[2], json, body)
             elif "calendarView" in url: status, body = self.answers.get("GET", (200, {"value": self.view}))
             elif url.endswith("/events"): status, body = 200, {"value": self.masters}
+            elif "/me/events/" in url: self.asked.append(url.rpartition("/")[2]); status, body = next(((200, e) for e in self.far if e["id"] == self.asked[-1]), (404, {}))
             else: status, body = 200, {"value": self.list}
             answer = mock.MagicMock(); answer.__enter__.return_value = answer; answer.status_code = status
             answer.raw.read = lambda n, decode_content: __import__("json").dumps(body).encode()[:n]; return answer
@@ -117,6 +118,30 @@ class Graph(unittest.TestCase):
         # A calendar that is not to be written to gets the server's version back.
         self.edit("update", "ceka", title="x"); self.entry["sendChanges"] = False; self.sync(); self.assertEqual((self.sent, "ceka" in self.items()), ([], True))
         self.answers["GET"] = (200, {"value": [], "@odata.nextLink": "https://zlo.example/x"}); self.sync("server"); self.assertEqual(len(self.items()), 2)
+
+    def test_what_was_given_up_is_told(self):
+        self.view = [event(x, DAY0) for x in "ABC"]; self.sync()
+        self.edit("update", "A", title="moj"); self.edit("delete", "B"); self.edit("update", "C", title="ide"); uids = {t: i["uid"] for t, i in self.items().items()}
+        for e, subject in zip(self.view, ("njihov", "B2")): e |= {"subject": subject, "@odata.etag": "x"}
+        dropped = set(); graph.sync(self.entry, "T", False, dropped); after = {t: i["uid"] for t, i in self.items().items()}
+        self.assertEqual((dropped, set(after)), ({uids["moj"], after["B2"]}, {"njihov", "B2", "ide"}))
+
+    def test_further_ahead_than_two_years(self):
+        self.sync(); far = DAY0 + timedelta(days=1200)
+        self.edit("create", title="Daleko", start=f"{far:%Y-%m-%dT%H:%M}", end=f"{far + timedelta(hours=1):%Y-%m-%dT%H:%M}")
+        def apply(method, id, body, answer):
+            if method == "POST": self.far.append(event("F", far, subject=body["subject"])); answer |= self.far[0]
+            elif method == "PATCH": self.far[0] |= {"subject": body["subject"], "@odata.etag": "F-2"}; answer |= self.far[0]
+            else: self.far.clear()
+        self.apply = apply
+        for _ in range(3): self.sync(); self.assertEqual(list(self.items()), ["Daleko"])
+        self.assertEqual(len(self.sent), 1); self.edit("update", "Daleko", title="Dalje"); self.sync(); self.sync(); self.assertEqual((list(self.items()), self.far[0]["subject"]), (["Dalje"], "Dalje"))
+        self.edit("delete", "Dalje"); self.sync(); self.assertEqual((self.items(), self.far), ({}, []))
+        # A series, then gone from the server; and nothing nearer is asked for one by one.
+        master, _ = weekly("S", far); self.view = [event("Blizu", DAY0)]; self.far = [master]; self.asked.clear()
+        text = edit.new_text("s", {"title": "S", "start": f"{far:%Y-%m-%dT%H:%M}", "end": f"{far + timedelta(hours=1):%Y-%m-%dT%H:%M}", "rrule": "FREQ=WEEKLY;COUNT=6"})
+        edit.write(store.calendar_folder(self.id) / "s.ics", graph.with_id(text, "S")); self.sync(); self.assertEqual((set(self.items()), set(self.asked)), ({"Blizu", "S"}, {"S"}))
+        self.assertEqual(self.items()["S"]["rules"], ["RRULE:FREQ=WEEKLY;COUNT=6"]); self.far = []; self.sync(); self.assertEqual(set(self.items()), {"Blizu"})
 
     def test_rules_there_and_back(self):
         for start, rule in (("2026-12-29", "FREQ=DAILY"), ("2026-12-29", "FREQ=WEEKLY;INTERVAL=2"), ("2026-12-29", "FREQ=WEEKLY;BYDAY=MO,WE"), ("2026-12-29", "FREQ=MONTHLY"), ("2026-12-29", "FREQ=YEARLY"), ("2026-12-29", "FREQ=YEARLY;COUNT=3"),

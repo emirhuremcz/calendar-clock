@@ -170,7 +170,7 @@ class Online(unittest.TestCase):
     def test_what_was_sent_is_fetched_again(self):
         store.save_config({"calendars": [{"id": i, "source": "caldav", "url": "https://a/", "user": "ja", "auth": "google"} for i in "ab"]})
         store.write_json(store.STATE / "sync.json", {"a": {"pending": True}}); runs = []
-        with mock.patch.object(sync, "sync_calendar", lambda e, emptied=False: runs.append(e["id"]) or "ok"), mock.patch("builtins.print"): sync.main(["sync.py"])
+        with mock.patch.object(sync, "sync_calendar", lambda e, emptied=False, dropped=None: runs.append(e["id"]) or "ok"), mock.patch("builtins.print"): sync.main(["sync.py"])
         self.assertEqual((runs, "pending" in store.load_state()["a"]), (["a", "a", "b"], False))
 
     def test_vdirsyncer_gets_the_token_only(self):

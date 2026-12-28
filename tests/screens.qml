@@ -57,6 +57,8 @@ Window {
       var field = window.guests(form)
       field.text = "maric"; field.cursorPosition = 5; field.textEdited(); field.pick(0)
       console.log("GUESTS", JSON.stringify(form.values().guests), "AGENDA", agenda.rows.length)
+      form.calendarId = "p"; form.setAllDay(true)
+      console.log("GOOGLE", form.googleGuests, JSON.stringify(form.values().reminders), JSON.stringify(form.reminders))
       field.text = "petr"; field.cursorPosition = 4; field.textEdited()
       shot.start()
     }

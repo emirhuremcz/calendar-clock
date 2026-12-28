@@ -51,13 +51,14 @@ please tell if one does not.
 ## Good to know
 
 - Changing or deleting a repeating event changes the whole series.
-- When an event changed here and on the server between two syncs, the server's version stays.
+- When an event changed here and on the server between two syncs, the server's version stays, and a notification tells you.
 - It syncs every ten minutes, when the popup opens and right after a change.
 - The server emails guests, not this plugin. You are always asked first.
 - An event with guests in a Google calendar goes to Google at once, so that one needs a connection. Its link goes to the
-  end of the notes, and Google has no reminder for nine o'clock on the day itself of a whole-day event.
+  end of the notes. Google takes at most five reminders for such an event, and none for nine o'clock on the day itself
+  of a whole-day event; the form leaves those out and says so.
 - Microsoft keeps one reminder for an event, and a link goes to the end of its notes. Its events are shown from one
-  year back to two years ahead.
+  year back to two years ahead; one made here for later stays too.
 - Reminders stay quiet while Thunderbird is open, so that you do not get them twice.
 
 ## Your data
@@ -97,7 +98,8 @@ speakers, so corrections are very welcome.
 for t in tests/test_*.py; do python3 "$t"; done; for t in tests/*.js; do node "$t"; done
 ```
 
-The tests use made-up accounts and servers. The screens know Omarchy only through `kit/`, and the scripts through
+The tests use made-up accounts and servers. A few are skipped where `qml6`, Quickshell or Omarchy is missing, and say so.
+The whole window with real clicks is tried by `arch/test/run`, which needs `podman`. The screens know Omarchy only through `kit/`, and the scripts through
 `system.py`.
 
 ## License

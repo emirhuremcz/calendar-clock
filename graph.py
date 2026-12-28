@@ -244,8 +244,22 @@ def series_text(master, instances, uid, me, begin, end):
     return None
 
 
-def fetch(session, entry, names, me):
-    """{uid: {"id", "etag", "text"}} of what the server has. names: {Graph's id: our uid}"""
+def far_ids(texts, limit):
+    """Graph's ids of events that start after limit, where calendarView no longer looks."""
+    found = set()
+    for text in texts:
+        try:
+            start = min(item["start"] for item in ics.read_text(text, "") if item["recurrence_id"] is None)
+        except (ValueError, KeyError, OverflowError):
+            continue
+        if start >= ics.micro(limit) and graph_id(text):
+            found.add(graph_id(text))
+    return found
+
+
+def fetch(session, entry, names, me, texts=()):
+    """{uid: {"id", "etag", "text"}} of what the server has. names: {Graph's id: our uid}. texts: what is
+    here or was at the last sync; events further ahead than the server is asked for are looked up one by one."""
     today = datetime.combine(datetime.now(UTC).date(), datetime.min.time())
     begin, end = today - timedelta(days=BEFORE), today + timedelta(days=AFTER)
     root, found, series = f"{ROOT}/{quote(entry['graphId'], safe='')}", {}, {}
@@ -279,6 +293,17 @@ def fetch(session, entry, names, me):
             keep(master, lines, uid)
     if series:
         raise Trouble("server")  # days of a series that was not in the list
+    for identity in sorted(far_ids(texts, end - timedelta(days=2)) - {there["id"] for there in found.values()}):
+        status, event = ask(session, "GET", f"{ME}/events/{quote(identity, safe='')}", params={"$select": MASTER})
+        if status in (404, 410) or status == 200 and event.get("isCancelled") is True:
+            continue
+        if status != 200:
+            raise Trouble("server")
+        uid = uid_of(event["id"])
+        lines = series_text(event, [], uid, me, begin, end) if event.get("type") == "seriesMaster" else event_lines(event, uid, me, local_zone(), [f"X-GRAPH-ID:{event['id']}"])
+        if lines is None:
+            raise Trouble("server")
+        keep(event, lines, uid)
     return found
 
 
@@ -409,8 +434,9 @@ def with_id(text, identity):
     return edit.join(lines[:at + 1] + [f"X-GRAPH-ID:{identity}"] + lines[at + 1:])
 
 
-def push(session, entry, local, notes, remote, save):
-    """Send what changed here. ({uid} the server would not take, {uid} new there, whether anything was sent)"""
+def push(session, entry, local, notes, remote, save, dropped):
+    """Send what changed here. ({uid} the server would not take, {uid} new there, whether anything was sent).
+    dropped gets the uids of changes given up because the event changed there as well."""
     failed, made, sent = set(), set(), False
     here = {entry_["id"]: entry_ for entry_ in remote.values()}
 
@@ -444,11 +470,13 @@ def push(session, entry, local, notes, remote, save):
             else:
                 there = here.get(identity)
                 if not same(there, note):
+                    dropped.add(uid)
                     continue  # changed or gone there as well
                 changed = difference(payload(note["text"]), now)
                 if changed:
                     status, answer = send("PATCH", f"{ME}/events/{quote(identity, safe='')}", json=changed, headers={"If-Match": there["etag"]})
                     if status in (404, 412):
+                        dropped.add(uid)
                         continue
                     if status != 200:
                         failed.add(uid)
@@ -465,6 +493,10 @@ def push(session, entry, local, notes, remote, save):
             status, _ = send("DELETE", f"{ME}/events/{quote(there['id'], safe='')}", headers={"If-Match": there["etag"]})
             if status not in (204, 404, 412):
                 raise Trouble("server")
+            if status == 412:
+                dropped.add(uid)
+        elif there is not None:
+            dropped.add(uid)
         del notes[uid]
         save()
     return failed, made, sent
@@ -482,12 +514,13 @@ def reply(entry, token, uid, text, answer):
         raise Trouble("server")
 
 
-def sync(entry, token, emptied=False):
+def sync(entry, token, emptied=False, dropped=None):
     """ok, password, network or server. Local files stay as they are unless all of it came."""
     folder, file = store.calendar_folder(entry["id"]), notes_file(entry["id"])
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     (folder / "calendar.ics").unlink(missing_ok=True)  # how it was kept while it was read only
     notes, local = store.read_json(file, {}), read_folder(folder)
+    dropped = set() if dropped is None else dropped
     if notes and not local and not emptied:
         notes = {}  # the files were lost, which is no wish to delete everything
     me = entry.get("address") or entry["user"]
@@ -496,14 +529,17 @@ def sync(entry, token, emptied=False):
     def save():
         store.write_json(file, notes)
 
+    def texts():
+        return [note["text"] for note in notes.values()] + [text for _, text in local.values()]
+
     try:
         with open_session(token) as session:
-            remote, failed, made = fetch(session, entry, names, me), set(), set()
+            remote, failed, made = fetch(session, entry, names, me, texts()), set(), set()
             if entry.get("sendChanges") is True:
-                failed, made, sent = push(session, entry, local, notes, remote, save)
+                failed, made, sent = push(session, entry, local, notes, remote, save, dropped)
                 if sent:
                     names |= {note["id"]: uid for uid, note in notes.items()}
-                    remote = fetch(session, entry, names, me)
+                    remote = fetch(session, entry, names, me, texts())
     except Trouble as reason:
         return str(reason)
     except (KeyError, ValueError, TypeError, AttributeError):

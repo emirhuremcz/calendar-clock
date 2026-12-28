@@ -31,6 +31,8 @@ class Trouble(Exception):
 def message(code):
     if code == "google-guests":
         return "Google is told of an event with guests at once, so --no-sync cannot hold it back. Nothing was changed."
+    if code == "dropped":
+        return "The event was changed or deleted on the server meanwhile, so this change was not kept."
     texts = json.loads((HERE / "i18n/en.json").read_text(encoding="utf-8"))
     return texts.get(f"error.{code}", texts["error.failed"]) + (" (--notify)" if code == "ask-guests" else "")
 
@@ -261,6 +263,10 @@ def do_get(args):
 
 def finish(args, cal, uid, done):
     sent = not args.no_sync and send(cal["id"])
+    if not args.no_sync:
+        import store
+        if uid in store.load_state().get(cal["id"], {}).get("dropped", []):
+            raise Trouble("dropped")
     state = "" if sent else ", waiting to be sent"
     return {"error": "", "calendar": cal["id"], "uid": uid, "sent": sent}, [f"{done} in {plain(cal['name'])}{state}", f"{cal['id']} {uid}"], 0
 

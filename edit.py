@@ -21,13 +21,11 @@ A change touches the whole series. Everything in the file this does not know
 about is kept as it was.
 """
 
-import fcntl
 import json
 import os
 import re
 import sys
 import tempfile
-import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
@@ -113,8 +111,17 @@ def timezone_lines(zone, year):
 # ---- Fields to lines
 
 
-def time_lines(fields):
-    """DTSTART and DTEND, and whether they need the local VTIMEZONE."""
+def foreign_zone(own, name):
+    """(TZID, zone) of a time kept in another zone than the local one, or None."""
+    parts = next((ics.split_line(line) for line in own if name_of(line) == name), None)
+    tzid = parts[1].get("TZID", "") if parts else ""
+    known = ics.known_zone(tzid) if tzid else None
+    return (tzid, events.zone(known)) if known and known != getattr(events.LOCAL, "key", None) else None
+
+
+def time_lines(fields, zones=(None, None)):
+    """DTSTART and DTEND, and whether they need the local VTIMEZONE. zones: what they were in; a
+    meeting at 9:00 in New York has to follow the clocks there, also after it was moved from here."""
     try:
         if fields["allDay"]:
             first, last = date.fromisoformat(fields["start"]), date.fromisoformat(fields["end"])
@@ -129,9 +136,16 @@ def time_lines(fields):
     if end < start:
         raise Refused("end-before-start")
     key = getattr(events.LOCAL, "key", None)
-    if key is None or key == "UTC":
-        return [f"{name}:{moment.astimezone(UTC):%Y%m%dT%H%M%S}Z" for name, moment in (("DTSTART", start), ("DTEND", end))], start.year, False
-    return [f"DTSTART;TZID={key}:{start:%Y%m%dT%H%M%S}", f"DTEND;TZID={key}:{end:%Y%m%dT%H%M%S}"], start.year, True
+    lines, local = [], False
+    for name, moment, other in (("DTSTART", start, zones[0]), ("DTEND", end, zones[1])):
+        if other:
+            lines.append(f"{name};TZID={other[0]}:{moment.replace(tzinfo=events.LOCAL).astimezone(other[1]):%Y%m%dT%H%M%S}")
+        elif key is None or key == "UTC":
+            lines.append(f"{name}:{moment.replace(tzinfo=events.LOCAL).astimezone(UTC):%Y%m%dT%H%M%S}Z")
+        else:
+            lines.append(f"{name};TZID={key}:{moment:%Y%m%dT%H%M%S}")
+            local = True
+    return lines, start.year, local
 
 
 def alarm_lines(minutes, title):
@@ -189,7 +203,8 @@ def check_guests(lines, fields, me):
             raise Refused("invited")
     if any(name_of(line) == "ATTENDEE" for line in lines) and not any(name_of(line) == "ORGANIZER" for line in lines):
         raise Refused("invited")
-    if fields.get("notify") is not True:
+    told = {ics.address(ics.split_line(line)[2]).lower() for line in lines if name_of(line) == "ATTENDEE"} | {str(g).lower() for g in fields.get("guests") or []}
+    if told - {me.lower()} and fields.get("notify") is not True:
         raise Refused("ask-guests")
 
 
@@ -221,7 +236,9 @@ def apply(event, fields, me=""):
         replace("URL", [f"URL:{value}"] if value else [])
     if "start" in fields or "end" in fields or "allDay" in fields:
         fields = {"allDay": False} | fields
-        times, year, needs_zone = time_lines(fields)
+        first = foreign_zone(own, "DTSTART")
+        last = foreign_zone(own, "DTEND") if any(name_of(line) == "DTEND" for line in own) else first
+        times, year, needs_zone = time_lines(fields, (first, last))
         replace("DTSTART", [])
         replace("DTEND", [])
         replace("DURATION", times)
@@ -248,7 +265,7 @@ def apply(event, fields, me=""):
         replace("CLASS", ["CLASS:PRIVATE"] if fields["private"] else [])
     if "reminders" in fields:
         title = next((ics.unescape(line.partition(":")[2]) for line in own if name_of(line) == "SUMMARY"), "")
-        nested = without(nested, "VALARM")
+        nested = without(nested, "VALARM", keep=fixed_alarm)  # the form cannot show those, so it must not drop them
         for minutes in sorted(set(fields["reminders"] or [])):
             nested += alarm_lines(minutes, title)
     sequence = next((line.partition(":")[2] for line in own if name_of(line) == "SEQUENCE"), None)
@@ -277,15 +294,20 @@ def until_line(line, own):
     return line.replace(found[0], f"UNTIL={limit}")
 
 
-def without(lines, component):
-    result, inside = [], False
+def fixed_alarm(block):
+    """A reminder at one moment, rather than some time before the start."""
+    return "at" in (ics.read_alarm(block, 0) or {})
+
+
+def without(lines, component, keep=lambda block: False):
+    result, block = [], None
     for line in lines:
         if line.strip().upper() == f"BEGIN:{component}":
-            inside = True
-        if not inside:
-            result.append(line)
-        if line.strip().upper() == f"END:{component}":
-            inside = False
+            block = []
+        (result if block is None else block).append(line)
+        if block is not None and line.strip().upper() == f"END:{component}":
+            result += block if keep(block) else []
+            block = None
     return result
 
 
@@ -360,7 +382,7 @@ def write(path, text):
 def writable(cal_id):
     """(folder, the address invitations go out from, or "", the calendar's entry)"""
     entry = next((e for e in store.load_config()["calendars"] if e["id"] == cal_id), None)
-    if not entry or entry["source"] not in ("caldav", "graph") or entry.get("offline") or not entry.get("writable") or not entry.get("sendChanges"):
+    if not entry or entry["source"] not in ("caldav", "graph") or entry.get("offline") or not entry.get("enabled", True) or not entry.get("writable") or not entry.get("sendChanges"):
         raise Refused("read-only")
     if not store.synced(cal_id):
         raise Refused("not-synced")
@@ -378,6 +400,14 @@ def tell_google(entry, action, uid, old, new, local=False):
         raise Refused(str(reason)) from None
 
 
+def remember(cal_id, uid, **more):
+    """For sync.py: whether the server took this change can be told by the file staying as it is."""
+    state = store.load_state()
+    mine = state.setdefault(cal_id, {})
+    mine["changed"] = sorted({*mine.get("changed", []), uid})
+    store.write_json(store.STATE / "sync.json", state | {cal_id: mine | more})
+
+
 def change(action, cal_id, uid, fields):
     folder, me, entry = writable(cal_id)
     if action == "create":
@@ -393,16 +423,21 @@ def change(action, cal_id, uid, fields):
         if entry.get("auth") == "google" and involves_guests(ics.unfold(text), fields):
             return tell_google(entry, action, uid, text, new, fields.get("local"))
         write(path, new)
+        remember(cal_id, uid)
         return uid
     check_guests(ics.unfold(text), fields, me)
-    if entry.get("auth") == "google" and involves_guests(ics.unfold(text)):
+    told = entry.get("auth") == "google" and involves_guests(ics.unfold(text))
+    if told:
         tell_google(entry, action, uid, text, "", fields.get("local"))
     path.unlink()
-    if not any(folder.glob("*.ics")):
-        # vdirsyncer takes an empty calendar for an accident and stops; this
-        # tells sync.py that it was meant.
+    # vdirsyncer takes an empty calendar for an accident and stops; "emptied"
+    # tells sync.py that it was meant.
+    emptied = {} if any(folder.glob("*.ics")) else {"emptied": True}
+    if not told:
+        remember(cal_id, uid, **emptied)
+    elif emptied:
         state = store.load_state()
-        state.setdefault(cal_id, {})["emptied"] = True
+        state.setdefault(cal_id, {}).update(emptied)
         store.write_json(store.STATE / "sync.json", state)
     return uid
 
@@ -443,19 +478,8 @@ def answer(cal_id, uid, value):
             raise Refused({"password": "signin-refused", "network": "no-answer"}.get(str(reason), "failed")) from None
         return uid
     write(path, answered_text(text, me, value))
+    remember(cal_id, uid)
     return uid
-
-
-def locked():
-    """The lock sync.py holds while it works, so the two never overlap."""
-    lock = open(store.STATE / "sync.lock", "w")
-    for _ in range(300):
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return lock
-        except BlockingIOError:
-            time.sleep(0.1)
-    raise Refused("busy")
 
 
 def main(argv):
@@ -466,16 +490,21 @@ def main(argv):
         fields = json.loads(sys.stdin.readline().strip() or "{}")
         if not isinstance(fields, dict):
             raise Refused("failed")
-        with locked():
+        with store.changing(patience=30):
             if argv[1] == "answer":
                 uid = answer(argv[2], argv[3], fields.get("answer"))
             else:
                 uid = change(argv[1], argv[2], argv[3] if len(argv) == 4 else None, fields)
             state = store.load_state()
-            state.setdefault(argv[2], {})["pending"] = True
+            mine = state.setdefault(argv[2], {})
+            mine["pending"] = True
+            mine["dropped"] = [old for old in mine.get("dropped", []) if old != uid]  # it has a new chance
             store.write_json(store.STATE / "sync.json", state)
     except Refused as reason:
         print(json.dumps({"error": str(reason)}))
+        return 1
+    except TimeoutError:
+        print(json.dumps({"error": "busy"}))
         return 1
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"edit.py: {type(error).__name__}", file=sys.stderr)

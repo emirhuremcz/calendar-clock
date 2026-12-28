@@ -65,6 +65,7 @@
   "error.bad-url": "Le lien doit commencer par http:// ou https://",
   "error.bad-repeat": "Vérifiez la fin de la répétition",
   "error.bad-reminder": "Ce rappel ne peut pas être défini",
+  "error.google-reminder": "Avec des invités, Google accepte cinq rappels au plus, et aucun le jour même pour une journée entière",
   "error.not-found": "Cet événement n’existe plus",
   "error.not-synced": "Ce calendrier n’a pas encore été synchronisé",
   "error.busy": "Synchronisation en cours. Réessayez dans un instant.",
@@ -167,6 +168,7 @@
     "other": "%1 événements"
   },
   "notify.more": "+%1 autres",
+  "notify.dropped": "Cette modification n’a pas été conservée : l’événement a entre-temps été modifié ou supprimé sur le serveur",
   "error.no-thunderbird": "Aucun Thunderbird avec des calendriers n’a été trouvé",
   "removed": "Retiré",
   "addBack": "Remettre",

@@ -96,7 +96,7 @@ def body(text):
 
 def reminders(minutes):
     if len(minutes) > 5 or not all(0 <= m <= LONGEST for m in minutes):
-        raise Trouble("bad-reminder")
+        raise Trouble("google-reminder")
     return {"useDefault": False, "overrides": [{"method": "popup", "minutes": m} for m in minutes]}
 
 

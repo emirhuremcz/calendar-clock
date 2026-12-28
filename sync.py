@@ -8,7 +8,7 @@
 Changes are sent only for a calendar with "sendChanges" in calendars.json. Any
 other server is marked read_only: nothing is ever sent to it, and a change made
 to its local copy is reverted. When an event changed on both sides since the
-last sync, the server's version stays.
+last sync, the server's version stays and a notification says so.
 """
 
 import fcntl
@@ -20,8 +20,11 @@ import sys
 import time
 
 import graph
+import ics
 import online
 import store
+import system
+import words
 from accounts import fetch_link, keyring_attributes, keyring_lookup, link_lookup
 
 LIMIT = 300  # seconds for one calendar
@@ -106,7 +109,8 @@ def online_secret(key):
     return SECRETS[key]
 
 
-def sync_calendar(entry, emptied=False):
+def sync_calendar(entry, emptied=False, dropped=None):
+    """The status. dropped: a set for the uids of changes the server had something newer for."""
     if entry["source"] == "ics":
         return sync_link(entry)
     token = None
@@ -115,7 +119,7 @@ def sync_calendar(entry, emptied=False):
         if token is None:
             return status
         if entry["source"] == "graph":
-            return graph.sync(entry, token, emptied)
+            return graph.sync(entry, token, emptied, dropped)
     elif keyring_lookup(entry["url"], entry["user"]) is None:
         return "password"
     name = pair_name(entry["id"])
@@ -134,6 +138,54 @@ def sync_calendar(entry, emptied=False):
         if status == "ok":
             status = vdirsyncer(*command, token=token)
     return "server" if status == "discover" else status
+
+
+def replaced(folder, before, changed):
+    """The changed uids whose file is another one now. What the server took stays as it was sent; where
+    it had something newer, that came instead, also in the place of what was deleted here."""
+    now = graph.read_folder(folder)
+    return {uid for uid in changed if uid in now and now[uid][1] != before.get(uid, (None, None))[1]}
+
+
+def announce(entry, uids):
+    """Nobody may think that a change was kept when it was not."""
+    if not uids:
+        return
+    now = graph.read_folder(store.calendar_folder(entry["id"]))
+    for uid in sorted(uids)[:3]:
+        lines = (ics.main_event(now[uid][1]) or ([], []))[0] if uid in now else []
+        title = next((ics.unescape(p[2]) for p in map(ics.split_line, lines) if p and p[0] == "SUMMARY"), "")
+        try:
+            system.notify(" ".join(title.split())[:120] or str(entry.get("name", "")), words.t("notify.dropped"), stays=True)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+
+def sync_one(entry):
+    """Sync one calendar and write down how it went."""
+    dropped, folder = set(), store.calendar_folder(entry["id"])
+    with store.changing():
+        result = store.load_state().get(entry["id"], {})
+        emptied = result.get("emptied") is True and not any(folder.glob("*.ics"))
+        changed = result.get("changed", []) if entry["source"] == "caldav" else []
+        before = graph.read_folder(folder) if changed else {}
+        status = sync_calendar(entry, emptied, dropped)
+        if status == "ok" and changed:
+            dropped |= replaced(folder, before, changed)
+        if status == "ok" and result.get("pending") and entry["source"] == "caldav":
+            # Google rewrites what it was sent. Until that version is here too, the
+            # next change would count as one made on both sides, and be lost.
+            status = sync_calendar(entry)
+        result |= {"status": status, "lastTry": int(time.time())}
+        if status == "ok":
+            result["lastSync"] = result["lastTry"]
+            for done in ("emptied", "pending", "changed"):
+                result.pop(done, None)
+        if dropped:
+            result["dropped"] = [*result.get("dropped", []), *sorted(dropped)][-50:]
+            result["changed"] = [uid for uid in result.get("changed", []) if uid not in dropped]
+        store.write_json(store.STATE / "sync.json", store.load_state() | {entry["id"]: result})
+    announce(entry, dropped)
 
 
 def main(argv):
@@ -160,22 +212,13 @@ def main(argv):
         due = [e for e in entries if abs(now - state.get(e["id"], {}).get("lastTry", 0)) >= minimum and only in (None, e["id"])]
         if due:
             (store.STATE / "vdirsyncer.conf").write_text(config_text([e for e in entries if e["source"] == "caldav"]), encoding="utf-8")
-        for entry in due:
-            result = state.setdefault(entry["id"], {})
-            emptied = result.get("emptied") is True and not any(store.calendar_folder(entry["id"]).glob("*.ics"))
-            status = sync_calendar(entry, emptied)
-            if status == "ok" and result.get("pending") and entry["source"] == "caldav":
-                # Google rewrites what it was sent. Until that version is here too, the
-                # next change would count as one made on both sides, and be lost.
-                status = sync_calendar(entry)
-            result |= {"status": status, "lastTry": int(time.time())}
-            if status == "ok":
-                result["lastSync"] = result["lastTry"]
-                result.pop("emptied", None)
-                result.pop("pending", None)
-            store.write_json(store.STATE / "sync.json", state)
+        for number, entry in enumerate(due):
+            if number:
+                time.sleep(0.12)  # a change waiting in edit.py gets its turn
+            sync_one(entry)
+        state = store.load_state()
     print(json.dumps({"skipped": not due, "calendars": state}))
-    return 0 if all(state[e["id"]]["status"] == "ok" for e in due) else 1
+    return 0 if all(state.get(e["id"], {}).get("status") == "ok" for e in due) else 1
 
 
 if __name__ == "__main__":

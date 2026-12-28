@@ -202,6 +202,9 @@ function reminderChoices(allDay, chosen) {
   return list.sort(function(a, b) { return a - b })
 }
 
+// What Google can keep for an event with guests: five at most, and nothing after a day began.
+function googleReminders(chosen) { return chosen.filter(function(m) { return m >= 0 && m <= 40320 }).sort(function(a, b) { return a - b }).slice(0, 5) }
+
 // Only what differs goes to edit.py, so the rest of the event stays as it was.
 function changed(before, now) {
   var result = {}

@@ -18,7 +18,12 @@ FocusScope {
 
   function persistSettings(values) { for (var name in values) root.settingChanged(name, values[name]) }
 
-  WallClock { id: clock; step: 60000; onDateChanged: { if (Model.keyForDate(date) !== root.todayKey) root.today = date } }
+  WallClock { id: clock; step: 60000; onDateChanged: {
+    if (Model.keyForDate(date) === root.todayKey) return
+    var follow = root.viewYear === root.today.getFullYear() && root.viewMonth === root.today.getMonth()
+    root.today = date
+    if (follow) root.goToToday()
+  } }
   property date today: new Date()
   readonly property string todayKey: Model.keyForDate(today)
   property int viewYear: today.getFullYear()

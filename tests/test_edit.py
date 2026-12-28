@@ -1,4 +1,4 @@
-import sys, tempfile, unittest
+import json, sys, tempfile, unittest
 from datetime import date
 from pathlib import Path
 from unittest import mock
@@ -65,7 +65,19 @@ class Edit(unittest.TestCase):
         self.assertNotIn("VTIMEZONE", text)
         moved = edit.changed_text(OLD, {"allDay": False, "start": "2026-12-25T08:00", "end": "2026-12-25T09:00", "reminders": []})
         self.assertEqual([(e["firstDay"], e["startTime"]) for e in read(moved)], [("2026-12-25", "08:00")])
-        self.assertNotIn("VALARM", moved); self.assertIn("BEGIN:VTIMEZONE", moved)
+        self.assertNotIn("VALARM", moved)
+        # A meeting elsewhere goes on following the clocks there.
+        self.assertIn("DTSTART;TZID=America/New_York:20261225T020000", moved); self.assertIn("DTEND;TZID=America/New_York:20261225T030000", moved)
+        weekly = edit.changed_text(OLD, {"allDay": False, "start": "2027-03-08T15:00", "end": "2027-03-08T16:00", "rrule": "FREQ=WEEKLY"})
+        self.assertEqual([e["startTime"] for e in read(weekly, last="2027-04-01")], ["15:00", "14:00", "14:00", "15:00"])
+        whole = edit.changed_text(OLD, {"allDay": True, "start": "2026-12-25", "end": "2026-12-25"}); self.assertIn("DTSTART;VALUE=DATE:20261225", whole)
+        self.assertIn("DTSTART;TZID=Europe/Prague:20261226T080000", edit.changed_text(whole, {"allDay": False, "start": "2026-12-26T08:00", "end": "2026-12-26T09:00"}))
+
+    def test_a_reminder_at_one_moment_stays(self):
+        fixed = "BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER;VALUE=DATE-TIME:20261224T080000Z\r\nEND:VALARM\r\n"
+        text = edit.changed_text(OLD.replace("END:VEVENT", fixed + "END:VEVENT"), {"reminders": [30]})
+        self.assertEqual(ics.read_text(text, "c")[0]["alarms"], [{"at": 1798099200}, {"offset": -1800}])
+        none = fixed.replace("DISPLAY", "NONE"); self.assertNotIn("ACTION:NONE", edit.changed_text(OLD.replace("END:VEVENT", none + "END:VEVENT"), {"reminders": [30]}))
 
     def test_refusals(self):
         for fields, code in (({"title": " "}, "no-title"), ({"end": "2026-12-24T17:00"}, "end-before-start"), ({"start": "x"}, "bad-time"),
@@ -89,6 +101,13 @@ class Edit(unittest.TestCase):
                 edit.change("delete", "k", uid, {})
                 self.assertTrue(store.load_state()["k"]["emptied"])
                 self.assertIn("read_only = false", sync.config_text([entry]))
+                store.save_config({"calendars": [entry | {"enabled": False}]})
+                with self.assertRaises(edit.Refused) as off: edit.change("create", "k", None, {"title": "a", "start": "2026-12-24T18:00", "end": "2026-12-24T19:00"})
+                self.assertEqual((str(off.exception), list((t / "d/k").iterdir())), ("read-only", []))
+                for wrong in ([], {"calendars": {}}, {"calendars": ["k"]}):
+                    store.CONFIG.write_text(json.dumps(wrong))
+                    with self.assertRaises(ValueError): store.load_config()
+                (t / "s/sync.json").write_text("[]"); (t / "s/online.json").write_text("[]"); self.assertEqual((store.load_state(), store.load_online()), ({}, {"refused": [], "leftOut": []}))
                 entry.pop("sendChanges"); store.save_config({"calendars": [entry]})
                 self.assertIn("read_only = true", sync.config_text([entry]))
                 with self.assertRaises(edit.Refused): edit.change("create", "k", None, {})

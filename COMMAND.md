@@ -91,7 +91,7 @@ uid=$(calendar-clock add "Backup" --start 22:00 --json | jq -r .uid)
 | `get` | `title`, `start`, `end`, `allDay`, `location`, `description`, `url`, `rrule`, `reminders` (minutes before the start), `guests`, `busy`, `private`, `locked`, … |
 | `add`, `edit`, `delete` | `calendar`, `uid`, and `sent`: `false` while the change waits for a sync |
 | `sync` | `calendars`: `ok`, or what went wrong, by id |
-| when refused | `error`, a short code such as `read-only`, and `message` |
+| when refused | `error`, a short code such as `read-only`, and `message`; `dropped` when the server had something newer |
 
 | Exit code | Means |
 |---|---|
@@ -105,6 +105,8 @@ uid=$(calendar-clock add "Backup" --start 22:00 --json | jq -r .uid)
   needs a connection right away. Google is told of that one at once, so `--no-sync` refuses it and changes nothing.
 - A repeating event is changed or deleted as a whole series.
 - An event with guests is refused without `--notify`, because the server writes to them as soon as the change arrives.
+- When the event changed on the server meanwhile, the server's version stays and the command fails with `dropped`. After
+  `--no-sync` a notification says so instead.
 - Events others invited you to, read-only calendars and calendars that are switched off cannot be changed.
 - There is no reminder unless `--remind` is given.
 - The clock shows a change when its popup is opened next, or after its next sync.

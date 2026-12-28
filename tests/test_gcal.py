@@ -77,6 +77,13 @@ class Google(unittest.TestCase):
         uid = edit.change("create", "g", None, FIELDS | wait | {"guests": []}); edit.change("update", "g", uid, {"title": "Novi", "local": True})  # without guests it waits here
         self.refused("google-guests", "update", "g", uid, {"guests": [ANA]} | wait); edit.change("delete", "g", uid, {"local": True}); self.assertEqual(self.sent, [])
 
+    def test_nobody_else_to_ask_about(self):
+        self.keep(); path = self.folder / "a.ics"; path.write_text(edit.join([l.replace(ANA, ME) for l in edit.ics.unfold(path.read_text()) if l]), newline="")
+        shown = events.show("g", "u1"); self.assertEqual((shown["locked"], shown["guests"]), ("", []))
+        edit.change("update", "g", "u1", {"title": "Novi"}); self.assertEqual(self.sent.pop()[0], "PATCH")
+        self.refused("ask-guests", "update", "g", "u1", {"guests": [ANA]}); edit.change("delete", "g", "u1", {}); self.assertEqual(self.sent.pop()[0], "DELETE")
+        self.assertNotIn("changed", store.load_state()["g"])  # Google has these already
+
     def test_answer(self):
         (self.folder / "p.ics").write_text(edit.new_text("p1", FIELDS | {"guests": [ME, ANA]}, "sef@x.cz"), newline="")
         self.there = [{"id": "e9", "attendees": [{"email": "sef@x.cz", "organizer": True}, {"email": ME, "self": True, "responseStatus": "needsAction", "comment": "c"}, {"email": ANA}]}]
@@ -93,7 +100,7 @@ class Google(unittest.TestCase):
         self.fail = {"POST": (0, {}), "GET": (404, {})}; self.refused("no-answer", "create", "g", None, FIELDS)
         self.fail = {"POST": (0, {}), "GET": (200, {"iCalUID": "stigao@google.com"})}; self.assertEqual(edit.change("create", "g", None, FIELDS), "stigao@google.com")
         self.fail = {}; self.keep(); self.there = []; self.refused("not-found", "update", "g", "u1", {"title": "x", "notify": True})
-        self.refused("bad-reminder", "create", "g", None, FIELDS | {"reminders": [-540]})
+        for wrong in ([-540], [0, 5, 15, 30, 60, 120]): self.refused("google-reminder", "create", "g", None, FIELDS | {"reminders": wrong})
 
 
 unittest.main()

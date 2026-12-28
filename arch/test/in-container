@@ -53,6 +53,14 @@ calendar-clock show; sleep 1; click ${GEAR:-887 41} 1.5; shot 7-calendars; click
 is "a sync after a change elsewhere" "$(python3 -B sync.py | jq -c '[.calendars[].status]')" '["ok"]'
 is "what was deleted elsewhere is gone, the rest stays" "$(python3 -B events.py 2026-12-01 2027-01-31 | jq -c '[.events[].title]')" '["Stays"]')
 
+# Changed on both sides: the server's stays, and both the command and a notification say so.
+uid=$(calendar-clock add "Both" --start 2027-01-07T10:00 --json | jq -r .uid); there=$(grep -rl "SUMMARY:Both" ~/dav --include='*.ics' | head -1)
+theirs() { curl -s -u ana:x "https://localhost:5232/ana/work/${there##*/}" | sed "s/^SUMMARY:.*/SUMMARY:$1\r/" | curl -s -u ana:x -X PUT -H 'Content-Type: text/calendar' --data-binary @- "https://localhost:5232/ana/work/${there##*/}" -o /dev/null; }
+theirs Theirs; is "a change is not kept over a newer one, and the command says so" "$(calendar-clock edit work "$uid" --title Mine --json | jq -r .error) $(calendar-clock get work "$uid" --json | jq -r .title)" "dropped Theirs"
+is "so does a notification" "$(makoctl list -j 2>/dev/null | jq -r '.. | .summary? // empty | if type=="object" then .data else . end' | grep -c Theirs)" 1; makoctl dismiss -a
+theirs Newer; is "neither is a deletion" "$(calendar-clock delete work "$uid" --json | jq -r .error) $(server "SUMMARY:Newer")" "dropped 1"; makoctl dismiss -a
+is "the next one is kept" "$(calendar-clock edit work "$uid" --title Mine --json | jq -r .sent) $(server "SUMMARY:Mine")" "true 1"; calendar-clock delete work "$uid" >/dev/null
+
 # The command line, all the way to the server and back.
 uid=$(calendar-clock add "From a script" --start 2027-01-06T10:00 --json | jq -r 'select(.sent) | .uid'); is "the command adds an event on the server" "$(server "SUMMARY:From a script")" 1
 is "changes it there" "$(calendar-clock edit work "$uid" --title "Changed by a script" --start 12:00 --json | jq .sent) $(server "SUMMARY:Changed by a script")" "true 1"

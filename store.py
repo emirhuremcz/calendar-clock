@@ -5,9 +5,12 @@
     ~/.local/state/calendar-clock/              what vdirsyncer and sync.py remember
 """
 
+import contextlib
+import fcntl
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 
 
@@ -43,7 +46,10 @@ def read_json(path, fallback):
 
 
 def load_config():
-    return read_json(CONFIG, {"version": 1, "calendars": []})
+    config = read_json(CONFIG, {"version": 1, "calendars": []})
+    if not isinstance(config, dict) or not isinstance(config.get("calendars"), list) or not all(isinstance(e, dict) for e in config["calendars"]):
+        raise ValueError("calendars.json holds something else")
+    return config
 
 
 def save_config(config):
@@ -83,7 +89,26 @@ def calendar_folder(cal_id):
 
 def load_state():
     """{calendar id: {"lastSync": epoch seconds, "status": "ok"}}"""
-    return read_json(STATE / "sync.json", {})
+    state = read_json(STATE / "sync.json", {})
+    return state if isinstance(state, dict) else {}
+
+
+@contextlib.contextmanager
+def changing(patience=None):
+    """Held while events or sync.json change: by edit.py for one change, by sync.py for one
+    calendar at a time, so a change does not wait for all of them. TimeoutError after patience seconds."""
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(STATE / "change.lock", "w") as lock:
+        until = None if patience is None else time.monotonic() + patience
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | (0 if until is None else fcntl.LOCK_NB))
+                break
+            except BlockingIOError:
+                if time.monotonic() > until:
+                    raise TimeoutError from None
+                time.sleep(0.05)
+        yield
 
 
 def synced(cal_id):
@@ -94,7 +119,8 @@ def synced(cal_id):
 def load_online():
     """Accounts from Online Accounts that are not here: refused by their server, or
     removed here on purpose. {"refused": [{"service", "user", "status"}], "leftOut": [...]}"""
-    return {"refused": [], "leftOut": []} | read_json(STATE / "online.json", {})
+    notes = read_json(STATE / "online.json", {})
+    return {"refused": [], "leftOut": []} | (notes if isinstance(notes, dict) else {})
 
 
 def save_online(notes):

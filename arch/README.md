@@ -66,6 +66,8 @@ says which one to pick.
 | `edge` | `"top"` or `"bottom"` |
 | `position` | `"left"`, `"center"` or `"right"` |
 | `weekStart` | `0` for Sunday, `1` for Monday |
+| `agendaDays` | `1`, `7` or `30`; the calendar writes it when you pick one |
+| `theme` | your own look, any of `background`, `foreground`, `accent`, `urgent`, `dark`, `font`, `fontSize`, `radius` and `animations`, such as `{"dark": true, "accent": "#d79921"}` |
 
 Dates and times follow `LC_TIME`.
 

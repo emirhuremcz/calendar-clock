@@ -67,6 +67,7 @@
   "error.bad-url": "Odkaz musí začínat http:// nebo https://",
   "error.bad-repeat": "Zkontrolujte, kdy opakování končí",
   "error.bad-reminder": "Toto připomenutí nelze nastavit",
+  "error.google-reminder": "S hosty přijme Google nejvýše pět připomenutí a u celého dne žádné v den samotný",
   "error.not-found": "Tato událost už neexistuje",
   "error.not-synced": "Tento kalendář ještě nebyl synchronizován",
   "error.busy": "Synchronizace ještě probíhá. Zkuste to za chvíli.",
@@ -175,6 +176,7 @@
     "other": "%1 událostí"
   },
   "notify.more": "a ještě %1",
+  "notify.dropped": "Tato změna nebyla zachována: událost byla mezitím na serveru změněna nebo smazána",
   "error.no-thunderbird": "Thunderbird s kalendáři nebyl nalezen",
   "removed": "Odebráno",
   "addBack": "Vrátit",

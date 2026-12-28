@@ -13,9 +13,15 @@ Item {
   property bool exited: false
   property bool read: false
   property bool cancelled: false
+  property var waiting: []
 
+  // While one runs the next waits its turn; asking for the same again changes nothing.
   function run(args, line, callback) {
-    if (busy) return false
+    if (busy) {
+      var same = waiting.some(function(next) { return next.line === line && JSON.stringify(next.args) === JSON.stringify(args) })
+      if (!same) waiting = waiting.concat([{ args: args, line: line, callback: callback }])
+      return
+    }
     busy = true
     exited = false
     read = false
@@ -27,12 +33,11 @@ Item {
     process.command = ["python3", "-B", script].concat(args.slice(1))
     process.stdinEnabled = true
     process.running = true
-    return true
   }
 
   // Give up on it; the callback hears "cancelled".
   function cancel() {
-    if (busy) { cancelled = true; process.signal(15) }
+    if (busy) { waiting = []; cancelled = true; process.signal(15) }
   }
 
   // The exit and the end of the output come in either order.
@@ -45,6 +50,11 @@ Item {
     busy = false
     done = null
     if (callback) callback(data)
+    if (!busy && waiting.length > 0) {
+      var next = waiting[0]
+      waiting = waiting.slice(1)
+      run(next.args, next.line, next.callback)
+    }
   }
 
   Process {

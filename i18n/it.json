@@ -65,6 +65,7 @@
   "error.bad-url": "Il link deve iniziare con http:// o https://",
   "error.bad-repeat": "Controlla quando finisce la ripetizione",
   "error.bad-reminder": "Questo promemoria non può essere impostato",
+  "error.google-reminder": "Con invitati Google accetta al massimo cinque promemoria, e nessuno il giorno stesso se dura tutto il giorno",
   "error.not-found": "Questo evento non esiste più",
   "error.not-synced": "Questo calendario non è ancora stato sincronizzato",
   "error.busy": "Sincronizzazione in corso. Riprova tra un momento.",
@@ -167,6 +168,7 @@
     "other": "%1 eventi"
   },
   "notify.more": "+%1 altri",
+  "notify.dropped": "Questa modifica non è stata mantenuta: nel frattempo l’evento è stato modificato o eliminato sul server",
   "error.no-thunderbird": "Nessun Thunderbird con calendari trovato",
   "removed": "Rimosso",
   "addBack": "Ripristina",

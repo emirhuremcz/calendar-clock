@@ -65,6 +65,7 @@
   "error.bad-url": "El enlace debe empezar por http:// o https://",
   "error.bad-repeat": "Revisa cuándo termina la repetición",
   "error.bad-reminder": "Este recordatorio no se puede poner",
+  "error.google-reminder": "Con invitados, Google admite cinco recordatorios como máximo, y ninguno el mismo día si dura todo el día",
   "error.not-found": "Este evento ya no existe",
   "error.not-synced": "Este calendario aún no se ha sincronizado",
   "error.busy": "Todavía se está sincronizando. Inténtalo en un momento.",
@@ -167,6 +168,7 @@
     "other": "%1 eventos"
   },
   "notify.more": "+%1 más",
+  "notify.dropped": "Este cambio no se ha conservado: entretanto el evento se modificó o eliminó en el servidor",
   "error.no-thunderbird": "No se encontró ningún Thunderbird con calendarios",
   "removed": "Quitada",
   "addBack": "Volver a añadir",

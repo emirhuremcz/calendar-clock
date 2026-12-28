@@ -67,6 +67,7 @@
   "error.bad-url": "The link must start with http:// or https://",
   "error.bad-repeat": "Check when the repeat ends",
   "error.bad-reminder": "This reminder cannot be set",
+  "error.google-reminder": "With guests Google takes at most five reminders, and none on a whole day itself",
   "error.not-found": "This event is no longer there",
   "error.not-synced": "This calendar has not been synced yet",
   "error.busy": "Still syncing. Try again in a moment.",
@@ -175,6 +176,7 @@
     "other": "%1 events"
   },
   "notify.more": "+%1 more",
+  "notify.dropped": "This change was not kept: the event was changed or deleted on the server meanwhile",
   "error.no-thunderbird": "No Thunderbird with calendars was found",
   "removed": "Removed",
   "addBack": "Add back",

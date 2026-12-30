@@ -74,7 +74,13 @@ Podsjetnici trebaju program koji prikazuje obavijesti, na primjer `mako`, a prij
 
 ## COSMIC
 
-U postavkama COSMIC-a dodajte vlastiti tipkovnički prečac za `calendar-clock toggle` ili otvorite Calendar Clock kao bilo koji drugi program. Klik na COSMIC-ov sat i dalje otvara njegov kalendar. Za podsjetnike i sinkronizaciju od početka sesije:
+COSMIC-ov sat ima mjesec, ali nema račune ni događaje. Ovo na njegovo mjesto u panelu stavlja Calendar Clock; `off` umjesto `on` vraća COSMIC-ov:
+
+```bash
+calendar-clock cosmic on
+```
+
+Tipkovnički prečac za `calendar-clock toggle` možete dodati u postavkama COSMIC-a. Za podsjetnike i sinkronizaciju od početka sesije:
 
 ```bash
 calendar-clock autostart on
@@ -111,7 +117,7 @@ Datumi i vrijeme slijede `LC_TIME`.
 ## Uklanjanje
 
 ```bash
-calendar-clock autostart off; calendar-clock stop
+calendar-clock cosmic off; calendar-clock autostart off; calendar-clock stop
 sudo pacman -Rs calendar-clock   # Fedora: sudo dnf remove calendar-clock, Debian: sudo apt purge calendar-clock
 rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
 secret-tool clear service calendar-clock

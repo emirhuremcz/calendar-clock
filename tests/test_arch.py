@@ -59,6 +59,19 @@ class Arch(unittest.TestCase):
             for link in re.findall(r"\]\(([^)#:]+)\)", text): self.assertTrue((guide.parent / link).exists(), link)
         for link in re.findall(r"\]\(([^)#:]+)\)", english.read_text()): self.assertTrue((ARCH / link).exists(), link)
 
+    def test_the_clock_in_cosmics_panel(self):
+        ours, own, place = "io.github.emirhuremcz.CalendarClock", "com.system76.CosmicAppletTime", "cosmic/com.system76.CosmicPanel.Panel/v1"
+        self.assertTrue((ARCH / f"cosmic/{ours}.desktop").exists()); self.assertIn("X-CosmicApplet=true", (ARCH / f"cosmic/{ours}.desktop").read_text())
+        with tempfile.TemporaryDirectory() as folder:
+            t = Path(folder); usual, mine = t / "data" / place, t / "config" / place; usual.mkdir(parents=True); (t / "app").mkdir(); (t / "app/shell.qml").touch()
+            wings = 'Some((["a"], ["b"]))'; (usual / "plugins_center").write_text(f'Some(["x", "{own}"])'); (usual / "plugins_wings").write_text(wings)
+            run = lambda word: subprocess.run([ARCH / "calendar-clock", "cosmic", word], env={**os.environ, "CALENDAR_CLOCK_HOME": str(t / "app"), "XDG_DATA_DIRS": f"{t}/none:{t}/data", "XDG_CONFIG_HOME": str(t / "config")}, capture_output=True).returncode
+            for _ in range(2): self.assertEqual((run("on"), (mine / "plugins_center").read_text()), (0, f'Some(["x", "{ours}"])'))
+            self.assertEqual([p.name for p in mine.iterdir()], ["plugins_center"])
+            for _ in range(2): self.assertEqual((run("off"), (mine / "plugins_center").read_text()), (0, f'Some(["x", "{own}"])'))
+            (mine / "plugins_center").write_text("None"); self.assertEqual((run("on"), run("off"), run("x")), (1, 0, 2)); (mine / "plugins_wings").write_text(f'Some(([], ["{own}", "b"]))')
+            self.assertEqual((run("on"), (mine / "plugins_wings").read_text(), (mine / "plugins_center").read_text()), (0, f'Some(([], ["{ours}", "b"]))', "None"))
+
     def test_language(self):
         for env, code in (({"LANG": "hr_HR.UTF-8"}, "hr-HR"), ({"LANG": "pt_BR.UTF-8", "LC_ALL": "de_DE"}, "de-DE"), ({"LANGUAGE": "fr:en", "LANG": "en_US"}, "fr"), ({"LANG": "C"}, "en"), ({}, "en")):
             with mock.patch.dict(os.environ, env, clear=True): self.assertEqual(system.language(), code)

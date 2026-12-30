@@ -3,6 +3,7 @@
 #   toggle top|bottom left|center|right    the same, at that place
 # calendar-clock start|stop|status         the program in the background, for syncing and reminders
 # calendar-clock autostart on|off          start it with a desktop that reads ~/.config/autostart
+# calendar-clock cosmic on|off             in COSMIC's panel, this clock in the place of COSMIC's own, and back
 # calendar-clock calendars|list|get|add|edit|delete|sync   events from the command line; each knows --help
 set -u
 here=${CALENDAR_CLOCK_HOME:-/usr/share/calendar-clock}
@@ -35,11 +36,31 @@ hide) ask dismiss ;;
 start) start ;;
 stop) quickshell -p "$here" kill >/dev/null 2>&1 ;;
 status) health || { echo stopped; exit 1; } ;;
+cosmic-applet)  # what COSMIC's panel runs; it hands over a connection of its own and draws the frame itself
+  unset X_PRIVILEGED_WAYLAND_SOCKET; export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+  exec quickshell -p "$here/cosmic" ;;
+cosmic)
+  own=com.system76.CosmicAppletTime ours=io.github.emirhuremcz.CalendarClock place=cosmic/com.system76.CosmicPanel.Panel/v1
+  case ${2:-} in on) from=$own to=$ours ;; off) from=$ours to=$own ;; *) echo "calendar-clock cosmic on|off" >&2; exit 2 ;; esac
+  placed=
+  for part in plugins_center plugins_wings; do
+    mine=${XDG_CONFIG_HOME:-$HOME/.config}/$place/$part usual=
+    IFS=: read -ra folders <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    for folder in "${folders[@]}"; do [[ -f $folder/$place/$part ]] && { usual=$folder/$place/$part; break; }; done
+    file=$mine; [[ -f $file ]] || file=$usual
+    [[ -n $file ]] || continue
+    text=$(<"$file")
+    [[ $text == *"\"$to\""* ]] && placed=1
+    [[ $text == *"\"$from\""* ]] || continue
+    # Written beside it and moved: the panel reads it the moment it changes.
+    mkdir -p "${mine%/*}" && printf '%s' "${text//"\"$from\""/"\"$to\""}" >"$mine.new" && mv "$mine.new" "$mine" && placed=1
+  done
+  [[ -n $placed || $2 == off ]] || { echo "calendar-clock: COSMIC's clock is not in its panel. Add Calendar Clock in COSMIC's settings, with the panel's applets." >&2; exit 1; } ;;
 autostart)
   case ${2:-} in
   on) mkdir -p "${entry%/*}" && printf '[Desktop Entry]\nType=Application\nName=Calendar Clock\nExec=calendar-clock start\nNoDisplay=true\n' >"$entry" ;;
   off) rm -f "$entry" ;;
   *) echo "calendar-clock autostart on|off" >&2; exit 2 ;;
   esac ;;
-*) sed -n '2,6s/^# //p' "$0"; [[ $1 == -h || $1 == --help ]] || exit 2 ;;
+*) sed -n '2,7s/^# //p' "$0"; [[ $1 == -h || $1 == --help ]] || exit 2 ;;
 esac

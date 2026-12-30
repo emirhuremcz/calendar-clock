@@ -4,7 +4,7 @@ set -euo pipefail
 umask 022; share=${1:?a folder is needed}/usr/share; cd "$(dirname "$0")/.."
 arch/build "$share/calendar-clock"
 install -Dm755 arch/calendar-clock -t "$1/usr/bin"
-install -Dm644 arch/calendar-clock.desktop -t "$share/applications"
+install -Dm644 arch/calendar-clock.desktop arch/cosmic/io.github.emirhuremcz.CalendarClock.desktop -t "$share/applications"
 widget=$share/plasma/plasmoids/io.github.emirhuremcz.calendar-clock
 install -Dm644 arch/plasmoid/metadata.json -t "$widget"
 install -Dm644 arch/plasmoid/contents/ui/main.qml -t "$widget/contents/ui"

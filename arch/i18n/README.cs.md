@@ -74,7 +74,13 @@ Připomínky potřebují program, který zobrazuje oznámení, například `mako
 
 ## COSMIC
 
-V nastavení COSMIC přidejte vlastní klávesovou zkratku pro `calendar-clock toggle`, nebo otevřete Calendar Clock jako kterýkoli jiný program. Kliknutí na hodiny COSMIC dál otevírá jejich vlastní kalendář. Pro připomínky a synchronizaci od začátku relace:
+Hodiny COSMIC mají měsíc, ale žádné účty ani události. Tohle dá na jejich místo v panelu Calendar Clock; `off` místo `on` vrátí ty od COSMIC:
+
+```bash
+calendar-clock cosmic on
+```
+
+Klávesovou zkratku pro `calendar-clock toggle` lze přidat v nastavení COSMIC. Pro připomínky a synchronizaci od začátku relace:
 
 ```bash
 calendar-clock autostart on
@@ -111,7 +117,7 @@ Data a časy se řídí podle `LC_TIME`.
 ## Odebrání
 
 ```bash
-calendar-clock autostart off; calendar-clock stop
+calendar-clock cosmic off; calendar-clock autostart off; calendar-clock stop
 sudo pacman -Rs calendar-clock   # Fedora: sudo dnf remove calendar-clock, Debian: sudo apt purge calendar-clock
 rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
 secret-tool clear service calendar-clock

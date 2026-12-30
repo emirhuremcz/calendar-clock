@@ -80,8 +80,14 @@ Reminders need a program that shows notifications, such as `mako`, and sign-ins 
 
 ## COSMIC
 
-Add a custom keyboard shortcut for `calendar-clock toggle` in COSMIC's settings, or open Calendar Clock like any other
-program. A click on COSMIC's own clock still opens its own calendar. For reminders and syncing from the start of the session:
+COSMIC's own clock has a month but no accounts or events. This puts Calendar Clock in its place in the panel; `off` instead
+of `on` brings COSMIC's back:
+
+```bash
+calendar-clock cosmic on
+```
+
+A keyboard shortcut for `calendar-clock toggle` can be added in COSMIC's settings. For reminders and syncing from the start of the session:
 
 ```bash
 calendar-clock autostart on
@@ -121,7 +127,7 @@ Dates and times follow `LC_TIME`.
 ## Remove
 
 ```bash
-calendar-clock autostart off; calendar-clock stop
+calendar-clock cosmic off; calendar-clock autostart off; calendar-clock stop
 sudo pacman -Rs calendar-clock   # Fedora: sudo dnf remove calendar-clock, Debian: sudo apt purge calendar-clock
 rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
 secret-tool clear service calendar-clock

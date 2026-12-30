@@ -74,7 +74,13 @@ I promemoria richiedono un programma che mostri le notifiche, come `mako`, e gli
 
 ## COSMIC
 
-Nelle impostazioni di COSMIC aggiungi una scorciatoia da tastiera personalizzata per `calendar-clock toggle`, oppure apri Calendar Clock come qualsiasi altro programma. Un clic sull’orologio di COSMIC apre ancora il suo calendario. Per avere promemoria e sincronizzazione dall’inizio della sessione:
+L’orologio di COSMIC ha un mese, ma non account né eventi. Questo mette Calendar Clock al suo posto nel pannello; `off` invece di `on` rimette quello di COSMIC:
+
+```bash
+calendar-clock cosmic on
+```
+
+Nelle impostazioni di COSMIC si può aggiungere una scorciatoia da tastiera per `calendar-clock toggle`. Per avere promemoria e sincronizzazione dall’inizio della sessione:
 
 ```bash
 calendar-clock autostart on
@@ -111,7 +117,7 @@ Date e orari seguono `LC_TIME`.
 ## Rimozione
 
 ```bash
-calendar-clock autostart off; calendar-clock stop
+calendar-clock cosmic off; calendar-clock autostart off; calendar-clock stop
 sudo pacman -Rs calendar-clock   # Fedora: sudo dnf remove calendar-clock, Debian: sudo apt purge calendar-clock
 rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
 secret-tool clear service calendar-clock

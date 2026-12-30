@@ -8,3 +8,4 @@ cp "$from"/{AgendaView,CalendarsView,DateHelp,DayView,EventForm,EventsToolTip,Gr
 cp -r "$from/i18n" "$to/"
 cp "$from"/arch/{shell,Main,Words}.qml "$from/arch/system.py" "$to/"
 cp "$from"/arch/kit/* "$to/kit/"
+mkdir -p "$to/cosmic"; cp "$from/arch/cosmic/shell.qml" "$to/cosmic/"

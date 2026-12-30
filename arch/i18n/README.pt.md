@@ -74,7 +74,13 @@ Os lembretes precisam de um programa que mostre notificações, como o `mako`, e
 
 ## COSMIC
 
-Nas definições do COSMIC, adicione um atalho de teclado personalizado para `calendar-clock toggle`, ou abra o Calendar Clock como qualquer outro programa. Um clique no relógio do COSMIC continua a abrir o calendário dele. Para ter lembretes e sincronização desde o início da sessão:
+O relógio do COSMIC tem um mês, mas não contas nem eventos. Isto põe o Calendar Clock no lugar dele no painel; `off` em vez de `on` repõe o do COSMIC:
+
+```bash
+calendar-clock cosmic on
+```
+
+Nas definições do COSMIC pode adicionar um atalho de teclado para `calendar-clock toggle`. Para ter lembretes e sincronização desde o início da sessão:
 
 ```bash
 calendar-clock autostart on
@@ -111,7 +117,7 @@ As datas e horas seguem `LC_TIME`.
 ## Remover
 
 ```bash
-calendar-clock autostart off; calendar-clock stop
+calendar-clock cosmic off; calendar-clock autostart off; calendar-clock stop
 sudo pacman -Rs calendar-clock   # Fedora: sudo dnf remove calendar-clock, Debian: sudo apt purge calendar-clock
 rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
 secret-tool clear service calendar-clock

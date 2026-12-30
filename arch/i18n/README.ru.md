@@ -74,7 +74,13 @@ bindsym $mod+c exec calendar-clock toggle
 
 ## COSMIC
 
-Добавьте в настройках COSMIC своё сочетание клавиш для `calendar-clock toggle` или откройте Calendar Clock как любую другую программу. Щелчок по часам COSMIC по-прежнему открывает их собственный календарь. Чтобы напоминания и синхронизация работали с начала сеанса:
+В часах COSMIC есть месяц, но нет учётных записей и событий. Эта команда ставит на их место на панели Calendar Clock; `off` вместо `on` возвращает часы COSMIC:
+
+```bash
+calendar-clock cosmic on
+```
+
+Сочетание клавиш для `calendar-clock toggle` можно добавить в настройках COSMIC. Чтобы напоминания и синхронизация работали с начала сеанса:
 
 ```bash
 calendar-clock autostart on
@@ -111,7 +117,7 @@ systemctl --user enable oo7-daemon
 ## Удаление
 
 ```bash
-calendar-clock autostart off; calendar-clock stop
+calendar-clock cosmic off; calendar-clock autostart off; calendar-clock stop
 sudo pacman -Rs calendar-clock   # Fedora: sudo dnf remove calendar-clock, Debian: sudo apt purge calendar-clock
 rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
 secret-tool clear service calendar-clock

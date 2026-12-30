@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar Clock
+Comment=The time in the panel; a click opens Calendar Clock
+Comment[hr]=Vrijeme u panelu; klik otvara Calendar Clock
+Comment[de]=Die Uhrzeit in der Leiste; ein Klick öffnet Calendar Clock
+Comment[fr]=L’heure dans le panneau ; un clic ouvre Calendar Clock
+Comment[es]=La hora en el panel; un clic abre Calendar Clock
+Comment[it]=L’ora nel pannello; un clic apre Calendar Clock
+Comment[pt]=As horas no painel; um clique abre o Calendar Clock
+Comment[pl]=Godzina w panelu; kliknięcie otwiera Calendar Clock
+Comment[cs]=Čas v panelu; kliknutí otevře Calendar Clock
+Comment[ru]=Время на панели; щелчок открывает Calendar Clock
+Exec=calendar-clock cosmic-applet
+Icon=x-office-calendar
+Categories=COSMIC;
+Keywords=COSMIC;Applet;Date;Time;Calendar;
+NoDisplay=true
+X-CosmicApplet=true
+X-CosmicShrinkable=false
+X-HostWaylandDisplay=true

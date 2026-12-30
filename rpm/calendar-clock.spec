@@ -33,6 +33,7 @@ arch/install %{buildroot}
 %{_bindir}/calendar-clock
 %{_datadir}/%{name}/
 %{_datadir}/applications/calendar-clock.desktop
+%{_datadir}/applications/io.github.emirhuremcz.CalendarClock.desktop
 %dir %{_datadir}/plasma
 %dir %{_datadir}/plasma/plasmoids
 %{_datadir}/plasma/plasmoids/io.github.emirhuremcz.calendar-clock/

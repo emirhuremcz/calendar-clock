@@ -26,7 +26,7 @@ $add /tmp/new/* >&2 && [[ ! -e /usr/share/calendar-clock/i18n/gone.json ]] && gr
 su ana -c "dbus-run-session -- /src/arch/test/in-container ${2:-}" || wrong=1
 
 $remove >&2 && ok "is removed" || bad "removing"
-left=$(find /usr /etc /opt /var/lib -xdev -name '*calendar-clock*' ! -path '/usr/share/ca-certificates*')
+left=$(find /usr /etc /opt /var/lib -xdev \( -name '*calendar-clock*' -o -name '*CalendarClock*' \) ! -path '/usr/share/ca-certificates*')
 [[ -z $left ]] && ok "leaves nothing in the system" || bad "left: $left"
 [[ -n ${2:-} || -f /home/ana/.config/calendar-clock/calendars.json ]] && ok "keeps the person's calendars" || bad "the person's calendars are gone"
 exit $wrong

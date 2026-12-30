@@ -13,7 +13,8 @@ PlasmoidItem {
 
   property date now: new Date()
   readonly property bool upright: Plasmoid.formFactor === PlasmaCore.Types.Vertical
-  readonly property string time: now.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+  // Without seconds, which a system with no language set has in its short form too.
+  readonly property string time: now.toLocaleTimeString(Qt.locale(), Qt.locale().timeFormat(Locale.ShortFormat).replace(/[:.]ss?/, ""))
 
   preferredRepresentation: compactRepresentation
   toolTipMainText: now.toLocaleDateString(Qt.locale(), Locale.LongFormat)

@@ -27,7 +27,9 @@ is "no complaints" "$(quickshell -p $app log 2>/dev/null | grep -cE 'ERROR|WARN 
 quickshell -p $app log 2>/dev/null | grep -E 'ERROR|WARN scene|TypeError|ReferenceError' | head -20
 calendar-clock hide
 # COSMIC gives its shortcuts another QT_QPA_PLATFORM than the session has.
-is "a shortcut finds the one that runs" "$(QT_QPA_PLATFORM="wayland;xcb" calendar-clock toggle; sleep 0.5; window) $(quickshell list --all 2>/dev/null | grep -c ^Instance)" "month 1"; calendar-clock hide
+is "a shortcut finds the one that runs" "$(QT_QPA_PLATFORM="wayland;xcb" calendar-clock toggle; sleep 0.5; window) $(quickshell list --all 2>/dev/null | grep -c ^Instance)" "month 1"; calendar-clock stop; sleep 0.5
+# COSMIC's panel gives the clock in it a connection of its own, which is of no use to the calendar that a click starts.
+is "a click in COSMIC's panel starts it" "$(WAYLAND_SOCKET=99 calendar-clock toggle; sleep 0.5; window)" month; calendar-clock hide
 [[ ${1:-} == look ]] && { swaymsg -t get_outputs | jq -c '.[0]|{r:.rect,l:[.layer_shell_surfaces[]?|{namespace,layer,extent}]}';  quickshell -p $app log 2>&1 | tail -8; calendar-clock stop; exit; }
 is "without a keyring it says so" "$(cd $app; DBUS_SESSION_BUS_ADDRESS=unix:path=/nowhere python3 -B -c "
 import accounts; accounts.tidy_url = lambda u: u

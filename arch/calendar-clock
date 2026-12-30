@@ -8,6 +8,8 @@ set -u
 here=${CALENDAR_CLOCK_HOME:-/usr/share/calendar-clock}
 [[ -f $here/shell.qml ]] || here=${XDG_DATA_HOME:-$HOME/.local/share}/calendar-clock-app
 [[ -f $here/shell.qml ]] || { echo "calendar-clock: its files were not found" >&2; exit 1; }
+# quickshell looks for the running one by this, and desktops differ in what they set; the window needs Wayland anyway.
+export QT_QPA_PLATFORM=wayland
 entry=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/calendar-clock.desktop
 
 ask() { quickshell -p "$here" ipc call calendar "$@" >/dev/null 2>&1; }

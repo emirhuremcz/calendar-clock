@@ -26,6 +26,8 @@ is "starts by itself on toggle" "$(calendar-clock toggle; calendar-clock status)
 is "no complaints" "$(quickshell -p $app log 2>/dev/null | grep -cE 'ERROR|WARN scene|TypeError|ReferenceError')" 0
 quickshell -p $app log 2>/dev/null | grep -E 'ERROR|WARN scene|TypeError|ReferenceError' | head -20
 calendar-clock hide
+# COSMIC gives its shortcuts another QT_QPA_PLATFORM than the session has.
+is "a shortcut finds the one that runs" "$(QT_QPA_PLATFORM="wayland;xcb" calendar-clock toggle; sleep 0.5; window) $(quickshell list --all 2>/dev/null | grep -c ^Instance)" "month 1"; calendar-clock hide
 [[ ${1:-} == look ]] && { swaymsg -t get_outputs | jq -c '.[0]|{r:.rect,l:[.layer_shell_surfaces[]?|{namespace,layer,extent}]}';  quickshell -p $app log 2>&1 | tail -8; calendar-clock stop; exit; }
 cd $app; python3 -B - <<'P' && ok "account added" || bad "account"
 import accounts, urllib.parse

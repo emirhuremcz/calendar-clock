@@ -299,6 +299,12 @@ def fetch(session, entry, names, me, texts=()):
             continue
         if status != 200:
             raise Trouble("server")
+        # The id stays the same when an event is moved to another calendar, which may not be synced.
+        status, calendar = ask(session, "GET", f"{ME}/events/{quote(identity, safe='')}/calendar", params={"$select": "id"})
+        if status in (404, 410) or status == 200 and calendar["id"] != entry["graphId"]:
+            continue
+        if status != 200:
+            raise Trouble("server")
         uid = uid_of(event["id"])
         lines = series_text(event, [], uid, me, begin, end) if event.get("type") == "seriesMaster" else event_lines(event, uid, me, local_zone(), [f"X-GRAPH-ID:{event['id']}"])
         if lines is None:

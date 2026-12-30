@@ -34,7 +34,7 @@ def weekly(id, start, zone=PRAGUE, zone_name="Central Europe Standard Time", ski
 class Graph(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup); t = Path(tmp.name)
-        self.view, self.masters, self.sent, self.answers, self.far, self.asked = [], [], [], {}, [], []
+        self.view, self.masters, self.sent, self.answers, self.far, self.asked, self.moved = [], [], [], {}, [], [], {}
         def request(session, method, url, params=None, json=None, headers=None, **k):
             body = {}
             if method != "GET":
@@ -42,6 +42,7 @@ class Graph(unittest.TestCase):
                 if status < 300: self.apply(method, url.rpartition("/")[2], json, body)
             elif "calendarView" in url: status, body = self.answers.get("GET", (200, {"value": self.view}))
             elif url.endswith("/events"): status, body = 200, {"value": self.masters}
+            elif url.endswith("/calendar"): status, body = 200, {"id": self.moved.get(url.split("/")[-2], self.entry["graphId"])}
             elif "/me/events/" in url: self.asked.append(url.rpartition("/")[2]); status, body = next(((200, e) for e in self.far if e["id"] == self.asked[-1]), (404, {}))
             else: status, body = 200, {"value": self.list}
             answer = mock.MagicMock(); answer.__enter__.return_value = answer; answer.status_code = status
@@ -142,6 +143,18 @@ class Graph(unittest.TestCase):
         text = edit.new_text("s", {"title": "S", "start": f"{far:%Y-%m-%dT%H:%M}", "end": f"{far + timedelta(hours=1):%Y-%m-%dT%H:%M}", "rrule": "FREQ=WEEKLY;COUNT=6"})
         edit.write(store.calendar_folder(self.id) / "s.ics", graph.with_id(text, "S")); self.sync(); self.assertEqual((set(self.items()), set(self.asked)), ({"Blizu", "S"}, {"S"}))
         self.assertEqual(self.items()["S"]["rules"], ["RRULE:FREQ=WEEKLY;COUNT=6"]); self.far = []; self.sync(); self.assertEqual(set(self.items()), {"Blizu"})
+
+    def test_far_event_moved_to_another_calendar(self):
+        far = DAY0 + timedelta(days=1200); master, _ = weekly("S", far); self.far = [event("F", far), master]
+        for id, rule in (("F", {}), ("S", {"rrule": "FREQ=WEEKLY;COUNT=6"})):
+            text = edit.new_text(id, {"title": id, "start": f"{far:%Y-%m-%dT%H:%M}", "end": f"{far + timedelta(hours=1):%Y-%m-%dT%H:%M}"} | rule)
+            folder = store.calendar_folder(self.id); folder.mkdir(parents=True, exist_ok=True); edit.write(folder / f"{id}.ics", graph.with_id(text, id))
+        self.sync(); self.assertEqual(set(self.items()), {"F", "S"})
+        # Graph still answers for them by the same id, with what they are now.
+        self.moved = {"F": "other", "S": "other"}
+        for e in self.far: e["subject"] = "tajna"
+        self.sync(); self.assertEqual((self.items(), self.sent), ({}, []))
+        self.asked.clear(); self.sync(); self.assertEqual(self.asked, [])
 
     def test_rules_there_and_back(self):
         for start, rule in (("2026-12-29", "FREQ=DAILY"), ("2026-12-29", "FREQ=WEEKLY;INTERVAL=2"), ("2026-12-29", "FREQ=WEEKLY;BYDAY=MO,WE"), ("2026-12-29", "FREQ=MONTHLY"), ("2026-12-29", "FREQ=YEARLY"), ("2026-12-29", "FREQ=YEARLY;COUNT=3"),

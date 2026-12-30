@@ -1,0 +1,70 @@
+# The Fedora and Debian packages, built by GitHub from the public code of a version's tag, with a record of where they come from.
+# A tag makes a draft release, which a person looks at and publishes. By hand (Run workflow) it only builds.
+name: Packages
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - { recipe: rpm, image: "registry.fedoraproject.org/fedora:45", tools: "dnf -y install git-core rpm-build" }
+          - { recipe: deb, image: "docker.io/library/debian:trixie", tools: "apt-get update && apt-get install -y --no-install-recommends git ca-certificates" }
+    container: ${{ matrix.image }}
+    steps:
+      - name: Tools
+        run: ${{ matrix.tools }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        env:
+          RECIPE: ${{ matrix.recipe }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          version=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' manifest.json)
+          if [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME != "v$version" ]]; then echo "the tag is $GITHUB_REF_NAME, the version is $version" >&2; exit 1; fi
+          mkdir made; "$RECIPE/package" made; ls -l made
+          [[ $(ls made) == calendar-clock?"$version"-1* ]]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ${{ matrix.recipe }}
+          path: made/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag' && github.repository == 'emirhuremcz/calendar-clock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write      # the draft release
+      id-token: write      # signs the record
+      attestations: write  # keeps it
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: made
+          merge-multiple: true
+      - name: Checksums
+        run: cd made && sha256sum calendar-clock* | tee SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: made/calendar-clock*
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' "GitHub built these packages from the code of this tag. To check one:" "" '```bash' \
+            "gh attestation verify FILE --repo $GITHUB_REPOSITORY" '```' >notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Calendar Clock ${GITHUB_REF_NAME#v}" --notes-file notes.md made/*

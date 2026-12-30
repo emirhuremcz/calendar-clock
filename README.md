@@ -18,7 +18,7 @@ bar, and adds your events to its popup.
 
 ## Install
 
-Needs Omarchy 4.6 or newer. For other Arch systems see [below](#other-arch-systems).
+Needs Omarchy 4.6 or newer. For Arch, Fedora and Debian without it see [below](#other-systems).
 
 ```bash
 omarchy pkg add gnome-online-accounts-gtk vdirsyncer python-dateutil python-requests libsecret
@@ -83,11 +83,10 @@ secret-tool clear service calendar-clock
 The built-in clock comes back. Your servers keep everything. Accounts stay in Online Accounts until you remove them
 there. Let waiting changes sync first, or they are lost.
 
-## Other Arch systems
+## Other systems
 
-`arch/` holds an early version for KDE, Sway and the like: the same calendar in a window of its own, with a clock for
-KDE's panel. [Its README](arch/README.md) tells how to build and install the package. The Omarchy plugin does not load anything from
-that folder.
+The same calendar in a window of its own, for KDE, Sway and COSMIC on Arch, Fedora and Debian, with a clock for KDE's panel.
+[Its README](arch/README.md) tells how to install it. The Omarchy plugin does not load anything from `arch/`, `rpm/` and `deb/`.
 
 ## Help out
 

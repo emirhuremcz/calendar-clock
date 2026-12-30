@@ -18,6 +18,5 @@ sha256sums=(SKIP)  # arch/package builds from the checkout; a release gets its s
 package() {
   cd "$pkgname-$pkgver"
   arch/install "$pkgdir"
-  install -Dm644 arch/README.md -t "$pkgdir/usr/share/doc/$pkgname"
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
 }

@@ -161,12 +161,17 @@ def keyring_attributes(url, user):
     return ["service", SERVICE, "server", urlsplit(url).netloc.rpartition("@")[2].lower(), "user", user]
 
 
+def keep_secret(label, attributes, value):
+    """It fails where no keyring runs, and waits where one is locked and nobody opens it."""
+    try:
+        subprocess.run(["secret-tool", "store", "--label", label, *attributes], input=value.encode("utf-8"),
+                       check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except subprocess.SubprocessError:
+        raise Unusable("no-keyring") from None
+
+
 def keyring_store(url, user, password):
-    label = f"Calendar: {user} at {urlsplit(url).hostname}"
-    subprocess.run(
-        ["secret-tool", "store", "--label", label, *keyring_attributes(url, user)],
-        input=password.encode("utf-8"), check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    keep_secret(f"Calendar: {user} at {urlsplit(url).hostname}", keyring_attributes(url, user), password)
 
 
 def keyring_lookup(url, user):
@@ -655,8 +660,7 @@ def link_lookup(cal_id):
 
 
 def link_store(cal_id, link):
-    subprocess.run(["secret-tool", "store", "--label", "Calendar link", *link_attributes(cal_id)], input=link.encode("utf-8"),
-                   check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    keep_secret("Calendar link", link_attributes(cal_id), link)
 
 
 def fetch_link(link):

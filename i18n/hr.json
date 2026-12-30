@@ -144,6 +144,7 @@
   "onlineAccounts": "Mrežni računi",
   "onlineAccountsHint": "Odaberite Google, Microsoft 365, WebDAV ili Nextcloud. Za privatni Microsoftov račun uključite račun organizacije (Use Organisation Account) i kao Tenant ID upišite consumers.",
   "error.accounts-missing": "Mrežni računi nisu instalirani",
+  "error.no-keyring": "Nije spremljeno: privjesak ključeva nije pokrenut ili je zaključan",
   "error.signin-refused": "Prijavite se ponovno u Mrežnim računima, s uključenim kalendarom",
   "error.signin-timeout": "Nijedan račun nije dodan na vrijeme",
   "missing": {

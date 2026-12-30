@@ -1,5 +1,6 @@
 # A plain Fedora: what rpm/calendar-clock.spec asks for, then what the test needs. Without weak dependencies, so that a missing one shows.
-FROM registry.fedoraproject.org/fedora:45
+ARG BASE=45
+FROM registry.fedoraproject.org/fedora:$BASE
 RUN dnf -y --setopt=install_weak_deps=False install quickshell vdirsyncer python3-dateutil python3-requests libsecret libnotify gnome-online-accounts-gtk procps-ng qt6-qtdeclarative
 RUN dnf -y --setopt=install_weak_deps=False install sway foot grim jq mesa-dri-drivers gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk wtype bc python3-pywayland wlr-protocols-devel wayland-devel \
       dejavu-sans-fonts dejavu-sans-mono-fonts radicale openssl python3-cryptography mako glibc-langpack-en glibc-langpack-hr glibc-langpack-de dbus-daemon libcap p11-kit-trust git-core util-linux findutils rpm-build

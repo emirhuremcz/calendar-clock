@@ -3,7 +3,7 @@
 Read, add, change and delete events from a terminal, a script, a shortcut or another program. It uses the accounts set up
 in Calendar Clock and keeps to the same rules. There is no server and no open port.
 
-On Arch the package brings the command. On Omarchy, link it once:
+The packages for Arch, Fedora and Debian bring the command. On Omarchy, link it once:
 
 ```bash
 mkdir -p ~/.local/bin

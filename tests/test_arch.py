@@ -49,6 +49,16 @@ class Arch(unittest.TestCase):
             _, secret, notify, python = system.SYSTEMS[name]; asked = set(re.findall(r"[\w.+-]+", read(recipe)))
             self.assertLessEqual({"quickshell", "vdirsyncer", "gnome-online-accounts-gtk", secret, notify, python + "dateutil", python + "requests"}, asked, recipe)
 
+    def test_the_guide_in_every_language(self):
+        import json; blocks = lambda path: re.findall(r"```.*?```", path.read_text(), re.S); english = ARCH / "README.md"; codes = {p.stem for p in (CODE / "i18n").glob("*.json")} - {"en"}
+        self.assertEqual({p.name.split(".")[1] for p in (ARCH / "i18n").glob("README.*.md")}, codes); desktop, widget = (ARCH / "calendar-clock.desktop").read_text(), json.loads((ARCH / "plasmoid/metadata.json").read_text())["KPlugin"]
+        for code in codes:
+            guide = ARCH / f"i18n/README.{code}.md"; text = guide.read_text(); self.assertEqual(blocks(guide), blocks(english), code); self.assertEqual(text.count("\n#"), english.read_text().count("\n#"), code)
+            self.assertIn(f"**{json.loads((CODE / f'i18n/{code}.json').read_text())['addAccount']}**", text)
+            self.assertIn(f"Comment[{code}]=", desktop); self.assertIn(f"Keywords[{code}]=", desktop); self.assertIn(f"Description[{code}]", widget)
+            for link in re.findall(r"\]\(([^)#:]+)\)", text): self.assertTrue((guide.parent / link).exists(), link)
+        for link in re.findall(r"\]\(([^)#:]+)\)", english.read_text()): self.assertTrue((ARCH / link).exists(), link)
+
     def test_language(self):
         for env, code in (({"LANG": "hr_HR.UTF-8"}, "hr-HR"), ({"LANG": "pt_BR.UTF-8", "LC_ALL": "de_DE"}, "de-DE"), ({"LANGUAGE": "fr:en", "LANG": "en_US"}, "fr"), ({"LANG": "C"}, "en"), ({}, "en")):
             with mock.patch.dict(os.environ, env, clear=True): self.assertEqual(system.language(), code)

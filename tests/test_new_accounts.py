@@ -1,5 +1,5 @@
 """Adding accounts against a small CalDAV server on this computer; keyring faked."""
-import base64, http.server, sys, tempfile, threading, unittest
+import subprocess, base64, http.server, sys, tempfile, threading, unittest
 from pathlib import Path
 from unittest import mock
 sys.dont_write_bytecode = True
@@ -57,6 +57,16 @@ class Accounts(unittest.TestCase):
                   mock.patch.object(accounts, "link_store", self.links.__setitem__), mock.patch.object(accounts.subprocess, "run"),
                   mock.patch.object(accounts, "same_site", lambda a, b: b.startswith(self.at)), mock.patch.object(accounts, "tidy_url", lambda u: u)):
             p.start(); self.addCleanup(p.stop)
+
+    def test_without_a_keyring(self):
+        run = accounts.subprocess.run; gone = subprocess.CalledProcessError(1, "x")
+        for wrong in (gone, subprocess.TimeoutExpired("x", 60)):
+            run.side_effect = wrong
+            with self.assertRaisesRegex(accounts.Unusable, "^no-keyring$"): accounts.keep_secret("L", ["a", "b"], "tajna")
+        with mock.patch.object(accounts, "keyring_store", lambda u, n, p: accounts.keep_secret("L", [u, n], p)), self.assertRaisesRegex(accounts.Unusable, "no-keyring"):
+            accounts.add_server(self.at + "/", "ja@x.cz", "šifra")
+        self.assertFalse(store.CONFIG.exists())
+        run.side_effect = None; accounts.keep_secret("L", ["a", "b"], "tajna"); self.assertNotIn("tajna", str(run.call_args.args)); self.assertEqual(run.call_args.kwargs["input"], b"tajna")
 
     def test_add_finds_calendars(self):
         SEEN.clear()

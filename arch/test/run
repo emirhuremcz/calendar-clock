@@ -1,22 +1,23 @@
 #!/bin/bash
-# run [arch|fedora|debian|debian-testing|all] [look]: the package of that system, installed in a plain container, and
+# run [arch|fedora|fedora-44|debian|debian-testing|all] [look]: the package of that system, installed in a plain container, and
 # the whole program in it; arch when nothing is named. Pictures and packages go to a folder for each in OUT.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); src=$(cd "$here/../.." && pwd); out=${OUT:-$(mktemp -d)}; mkdir -p "$out"
 which=${1:-arch}; [[ $which == look ]] && { which=arch; set -- arch look; }
-[[ $which == all ]] && which="arch fedora debian debian-testing"
+[[ $which == all ]] && which="arch fedora fedora-44 debian debian-testing"
 image() { podman build -t "calendar-clock-$1" "${@:2}" "$here" >"$out/$1-image.log" 2>&1 || { tail -5 "$out/$1-image.log"; return 1; }; }
 try() {
   local system=$1 to=$out/$1; mkdir -p "$to"; chmod 777 "$to"
   case $system in
   arch) ;;  # built below, the others take a file from it
   fedora) image fedora -f "$here/Containerfile.fedora" ;;
+  fedora-44) image fedora-44 --build-arg BASE=44 -f "$here/Containerfile.fedora" ;;
   debian) image debian --build-arg BASE=trixie -f "$here/Containerfile.debian" ;;
   debian-testing) image debian-testing --build-arg BASE=testing -f "$here/Containerfile.debian" ;;
   *) echo "no system is called $system" >&2; return 2 ;;
   esac || return 1
   podman run --rm --network none -e DAY -e SAVE -e EVENT -e GEAR -e TEST_LANG -e TEST_DESKTOP -v "$src:/src:ro" -v "$to:/out" "calendar-clock-$system" \
-    timeout 170 bash /src/arch/test/system "$system" "${2:-}" >"$to/result" 2>&1
+    bash -c 'timeout 170 bash /src/arch/test/system "$@"; exit $?' test "$system" "${2:-}" >"$to/result" 2>&1
 }
 image arch -f "$here/Containerfile" || exit 1
 for system in $which; do try "$system" "${2:-}" & jobs[$!]=$system; done

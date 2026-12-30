@@ -1,0 +1,120 @@
+# Calendar Clock en Arch, Fedora y Debian
+
+[English](../README.md) · [Hrvatski](README.hr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · Español · [Italiano](README.it.md) · [Português](README.pt.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Русский](README.ru.md)
+
+El calendario del complemento de Omarchy en su propia ventana, para KDE, Sway, COSMIC y otros escritorios Wayland que permiten a los programas colocar paneles. **GNOME no lo permite, así que allí no puede funcionar.** Toma los colores y la letra de KDE, y el modo claro u oscuro de los demás.
+
+## Instalación
+
+### Fedora 44 o posterior
+
+```bash
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock-2.0.0-1.noarch.rpm
+sudo dnf install ./calendar-clock-2.0.0-1.noarch.rpm
+```
+
+El paquete no está firmado, por eso `dnf` avisa de que omitió esa comprobación y `rpm` por sí solo puede rechazarlo.
+
+### Debian 13 o posterior
+
+Debian 13 tiene Quickshell, que dibuja la ventana, en sus backports. En versiones posteriores omita la primera línea:
+
+```bash
+echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
+sudo apt update
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock_2.0.0-1_all.deb
+sudo apt install ./calendar-clock_2.0.0-1_all.deb
+```
+
+**Después cierre la sesión y vuelva a entrar**, antes de añadir una cuenta. Puede que se haya instalado un nuevo depósito de claves, que se abre al iniciar la sesión. Si una contraseña sigue sin guardarse, cierre la sesión y entre una vez más: la primera vez solo lo crea.
+
+El mismo paquete se instala en Ubuntu 26.10, pero allí no se probó la ventana. Las versiones anteriores no tienen Quickshell.
+
+### Arch
+
+Construya usted mismo el paquete, con su propio usuario, desde el commit exacto de la versión 2.0.0:
+
+```bash
+sudo pacman -S --needed base-devel git
+git clone https://github.com/emirhuremcz/calendar-clock.git
+cd calendar-clock
+git checkout --detach COMMIT
+arch/package .
+sudo pacman -U calendar-clock-2.0.0-1-any.pkg.tar.zst
+```
+
+El paquete se hace solo con los archivos de ese commit; no se descarga nada más para construirlo. `rpm/package` y `deb/package` hacen los otros dos del mismo modo.
+
+Todo lo demás viene de los repositorios de su sistema.
+
+## KDE
+
+Clic derecho en el reloj del panel, **Show Alternatives**, **Calendar Clock**. O añádalo como cualquier otro elemento gráfico. Un clic en él abre el calendario al lado. Para tener avisos y sincronización desde el inicio de la sesión:
+
+```bash
+calendar-clock autostart on
+```
+
+## Sway
+
+En `~/.config/sway/config`:
+
+```
+exec calendar-clock start
+bindsym $mod+c exec calendar-clock toggle
+```
+
+Y en `clock` de waybar:
+
+```json
+"on-click": "calendar-clock toggle"
+```
+
+Los avisos necesitan un programa que muestre notificaciones, como `mako`, y los inicios de sesión un depósito de claves, como `gnome-keyring`. Hyprland y otros funcionan igual, con sus propios ajustes de `exec` y de teclas.
+
+## COSMIC
+
+Añada en los ajustes de COSMIC un atajo de teclado propio para `calendar-clock toggle`, o abra Calendar Clock como cualquier otro programa. Un clic en el reloj de COSMIC sigue abriendo su propio calendario. Para tener avisos y sincronización desde el inicio de la sesión:
+
+```bash
+calendar-clock autostart on
+```
+
+Fedora instala un depósito de claves con COSMIC, pero lo deja apagado, y sin él no se puede guardar ninguna contraseña. Actívelo, cierre la sesión y vuelva a entrar:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+## Cuentas
+
+Pulse los controles deslizantes del calendario y luego **Añadir cuenta**. La tabla del [README principal](https://github.com/emirhuremcz/calendar-clock#set-up) (en inglés) dice cuál elegir.
+
+## Desde el terminal
+
+`calendar-clock list`, `add`, `edit` y otros leen y cambian eventos. [Todas las órdenes](https://github.com/emirhuremcz/calendar-clock/blob/master/COMMAND.md), con ejemplos (en inglés).
+
+## Ajustes
+
+`~/.config/calendar-clock/settings.json`, todo opcional:
+
+| Nombre | Valores |
+|---|---|
+| `edge` | `"top"` o `"bottom"` |
+| `position` | `"left"`, `"center"` o `"right"` |
+| `weekStart` | `0` para domingo, `1` para lunes |
+| `agendaDays` | `1`, `7` o `30`; el calendario lo escribe cuando usted elige |
+| `theme` | su propio aspecto, cualquiera de `background`, `foreground`, `accent`, `urgent`, `dark`, `font`, `fontSize`, `radius` y `animations`, por ejemplo `{"dark": true, "accent": "#d79921"}` |
+
+Las fechas y horas siguen `LC_TIME`.
+
+## Quitarlo
+
+```bash
+calendar-clock autostart off; calendar-clock stop
+sudo pacman -Rs calendar-clock   # Fedora: sudo dnf remove calendar-clock, Debian: sudo apt purge calendar-clock
+rm -r ~/.config/calendar-clock ~/.local/share/calendar-clock ~/.local/state/calendar-clock
+secret-tool clear service calendar-clock
+```
+
+En KDE, quite el elemento del panel. Sus servidores lo conservan todo; deje que se sincronicen antes los cambios pendientes o se perderán.

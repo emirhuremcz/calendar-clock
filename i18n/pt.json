@@ -139,6 +139,7 @@
   "onlineAccounts": "Contas online",
   "onlineAccountsHint": "Escolha Google, Microsoft 365, WebDAV ou Nextcloud. Para uma conta Microsoft pessoal, ative a conta da organização (Use Organisation Account) e digite consumers como Tenant ID.",
   "error.accounts-missing": "Contas online não está instalado",
+  "error.no-keyring": "Não guardado: nenhum chaveiro está em execução ou está bloqueado",
   "error.signin-refused": "Entre de novo em Contas online, com Calendário ativado",
   "error.signin-timeout": "Nenhuma conta foi adicionada a tempo",
   "missing": {

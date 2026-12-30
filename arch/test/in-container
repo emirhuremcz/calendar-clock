@@ -29,6 +29,10 @@ calendar-clock hide
 # COSMIC gives its shortcuts another QT_QPA_PLATFORM than the session has.
 is "a shortcut finds the one that runs" "$(QT_QPA_PLATFORM="wayland;xcb" calendar-clock toggle; sleep 0.5; window) $(quickshell list --all 2>/dev/null | grep -c ^Instance)" "month 1"; calendar-clock hide
 [[ ${1:-} == look ]] && { swaymsg -t get_outputs | jq -c '.[0]|{r:.rect,l:[.layer_shell_surfaces[]?|{namespace,layer,extent}]}';  quickshell -p $app log 2>&1 | tail -8; calendar-clock stop; exit; }
+is "without a keyring it says so" "$(cd $app; DBUS_SESSION_BUS_ADDRESS=unix:path=/nowhere python3 -B -c "
+import accounts; accounts.tidy_url = lambda u: u
+try: accounts.add_server('https://localhost:5232/ana/', 'ana', 'x')
+except accounts.Unusable as reason: print(reason)")" no-keyring
 cd $app; python3 -B - <<'P' && ok "account added" || bad "account"
 import accounts, urllib.parse
 accounts.tidy_url = lambda u: u

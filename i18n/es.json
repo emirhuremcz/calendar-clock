@@ -139,6 +139,7 @@
   "onlineAccounts": "Cuentas en línea",
   "onlineAccountsHint": "Elige Google, Microsoft 365, WebDAV o Nextcloud. Para una cuenta privada de Microsoft, activa la cuenta de organización (Use Organisation Account) y escribe consumers como Tenant ID.",
   "error.accounts-missing": "Cuentas en línea no está instalado",
+  "error.no-keyring": "No se guardó: no hay ningún depósito de claves en marcha o está bloqueado",
   "error.signin-refused": "Vuelve a iniciar sesión en Cuentas en línea, con Calendario activado",
   "error.signin-timeout": "No se añadió ninguna cuenta a tiempo",
   "missing": {

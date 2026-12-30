@@ -1,7 +1,7 @@
 #!/bin/bash
 # system NAME [look]: runs inside the container as root. Builds the package, installs an older one and updates it,
 # tries the program as ana, and removes it.
-set -u; name=${1%-testing}; exec 2>>/out/noise.log
+set -u; name=${1%%-*}; exec 2>>/out/noise.log
 ok() { echo "ok    $*"; }; bad() { echo "WRONG $*"; wrong=1; }; wrong=0
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /srv/key.pem -out /srv/cert.pem; chmod 644 /srv/key.pem
 if [[ $name == debian ]]; then cp /srv/cert.pem /usr/local/share/ca-certificates/test.crt; update-ca-certificates >&2; else trust anchor /srv/cert.pem; fi

@@ -8,4 +8,5 @@ install -Dm644 arch/calendar-clock.desktop -t "$share/applications"
 widget=$share/plasma/plasmoids/io.github.emirhuremcz.calendar-clock
 install -Dm644 arch/plasmoid/metadata.json -t "$widget"
 install -Dm644 arch/plasmoid/contents/ui/main.qml -t "$widget/contents/ui"
-install -Dm644 COMMAND.md -t "$share/doc/calendar-clock"
+install -Dm644 arch/README.md COMMAND.md -t "$share/doc/calendar-clock"
+install -Dm644 arch/i18n/README.*.md -t "$share/doc/calendar-clock/i18n"

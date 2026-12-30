@@ -38,7 +38,7 @@ Bauen Sie das Paket selbst, als Ihr eigener Benutzer, aus genau dem Commit der V
 sudo pacman -S --needed base-devel git
 git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
-git checkout --detach COMMIT
+git checkout --detach 7aa2146fcc7558b8e09afc26c12e9372836e729d
 arch/package .
 sudo pacman -U calendar-clock-2.0.0-1-any.pkg.tar.zst
 ```

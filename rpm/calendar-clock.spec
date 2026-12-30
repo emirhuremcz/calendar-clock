@@ -19,6 +19,9 @@ guests: Google, Microsoft 365, Nextcloud and any CalDAV server, and ICS links to
 read. A window of its own for KDE, Sway and other Wayland desktops that let
 programs place panels, which GNOME does not.
 
+Needs a keyring that runs, or no account can be added. COSMIC on Fedora has one
+that is switched off: systemctl --user enable oo7-daemon, then restart.
+
 %prep
 %autosetup
 

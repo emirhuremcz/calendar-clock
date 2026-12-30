@@ -4,6 +4,30 @@
 
 Kalendar iz dodatka za Omarchy u vlastitom prozoru, za KDE, Sway, COSMIC i druga Wayland okruženja koja programima dopuštaju postavljanje panela. **GNOME to ne dopušta, pa tamo ne može raditi.** Boje i font preuzima iz KDE-a, a svijetli ili tamni izgled iz ostalih.
 
+## Prije instalacije
+
+**Potreban vam je privjesak ključeva (keyring) koji radi.** To je sef za lozinke vašeg sustava: programi u njega šifrirano spremaju svoje prijave, a otvara se kad se prijavite u računalo. GNOME Online Accounts, koji vas prijavljuje na Google, Microsoft i druge, sprema ih tamo, a tako i Calendar Clock. **Bez njega se ne može dodati nijedan račun.**
+
+| Sustav | Privjesak ključeva |
+|---|---|
+| KDE | već radi |
+| COSMIC na Fedori | instaliran, ali isključen |
+| Sway i drugi | često ga nema; instalirajte ga, na primjer `gnome-keyring` |
+
+Provjerite radi li. Ako nema odgovora, ne radi nijedan:
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+Na COSMIC-u na Fedori uključujete ga sami. Zatim ponovno pokrenite računalo:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+Calendar Clock ga nikad ne uključuje umjesto vas. Bitwarden ga ne zamjenjuje, i sam ga koristi. KeePassXC može, ako je u njemu uključen **Secret Service Integration**, ali to s Calendar Clockom nije isprobano.
+
 ## Instalacija
 
 ### Fedora 44 ili novija
@@ -86,15 +110,11 @@ Tipkovnički prečac za `calendar-clock toggle` možete dodati u postavkama COSM
 calendar-clock autostart on
 ```
 
-Fedora uz COSMIC instalira privjesak ključeva, ali ga ostavlja isključenim, a bez njega se lozinka ne može spremiti. Uključite ga, pa se odjavite i ponovno prijavite:
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Računi
 
 Kliknite klizače u kalendaru, pa **Dodaj račun**. Tablica u [glavnom README-u](https://github.com/emirhuremcz/calendar-clock#set-up) (na engleskom) kaže koji odabrati.
+
+Ako prozor Online Accounts ostane otvoren nakon prijave, zatvorite ga; kalendari se tada sami pojave.
 
 ## Iz terminala
 

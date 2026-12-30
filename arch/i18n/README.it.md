@@ -4,6 +4,30 @@
 
 Il calendario del plugin di Omarchy in una finestra propria, per KDE, Sway, COSMIC e altri ambienti Wayland che permettono ai programmi di posizionare pannelli. **GNOME non lo permette, quindi lì non può funzionare.** Prende colori e carattere da KDE, e l’aspetto chiaro o scuro dagli altri.
 
+## Prima di installare
+
+**Serve un portachiavi (keyring) in esecuzione.** È la cassaforte del sistema per le password: i programmi vi tengono i loro accessi, cifrati, e si apre quando accedi al computer. GNOME Online Accounts, che ti fa accedere a Google, Microsoft e altri, li tiene lì, e così fa Calendar Clock. **Senza portachiavi non si può aggiungere nessun account.**
+
+| Sistema | Portachiavi |
+|---|---|
+| KDE | già in esecuzione |
+| COSMIC su Fedora | installato, ma spento |
+| Sway e altri | spesso nessuno; installane uno, come `gnome-keyring` |
+
+Controlla se ce n’è uno in esecuzione. Nessuna risposta significa che non c’è:
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+Con COSMIC su Fedora lo attivi tu. Poi riavvia il computer:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+Calendar Clock non lo attiva mai al posto tuo. Bitwarden non lo sostituisce, ne usa uno a sua volta. KeePassXC può farlo, se ha **Secret Service Integration** attivo, ma non è stato provato con Calendar Clock.
+
 ## Installazione
 
 ### Fedora 44 o successiva
@@ -86,15 +110,11 @@ Nelle impostazioni di COSMIC si può aggiungere una scorciatoia da tastiera per 
 calendar-clock autostart on
 ```
 
-Fedora installa un portachiavi insieme a COSMIC ma lo lascia spento, e senza non si può salvare nessuna password. Attivalo, poi esci e accedi di nuovo:
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Account
 
 Fai clic sui cursori nel calendario, poi su **Aggiungi account**. La tabella nel [README principale](https://github.com/emirhuremcz/calendar-clock#set-up) (in inglese) dice quale scegliere.
+
+Se la finestra di Online Accounts resta aperta dopo l’accesso, chiudila; i calendari compaiono allora da soli.
 
 ## Dal terminale
 

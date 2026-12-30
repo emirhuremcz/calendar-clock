@@ -4,6 +4,30 @@
 
 Kalendarz z wtyczki Omarchy we własnym oknie, dla KDE, Sway, COSMIC i innych środowisk Wayland, które pozwalają programom umieszczać panele. **GNOME na to nie pozwala, więc tam nie może działać.** Kolory i czcionkę bierze z KDE, a jasny lub ciemny wygląd z pozostałych.
 
+## Przed instalacją
+
+**Potrzebujesz działającej bazy kluczy (keyring).** To sejf systemu na hasła: programy trzymają w nim zaszyfrowane dane logowania, a otwiera się on, gdy logujesz się do komputera. GNOME Online Accounts, przez które logujesz się do Google, Microsoft i innych, trzyma je właśnie tam, podobnie jak Calendar Clock. **Bez bazy kluczy nie da się dodać żadnego konta.**
+
+| System | Baza kluczy |
+|---|---|
+| KDE | już działa |
+| COSMIC w Fedorze | zainstalowana, ale wyłączona |
+| Sway i inne | często brak; zainstaluj, na przykład `gnome-keyring` |
+
+Sprawdź, czy jakaś działa. Brak odpowiedzi oznacza, że nie działa żadna:
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+W COSMIC w Fedorze włączasz ją samodzielnie. Potem uruchom komputer ponownie:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+Calendar Clock nigdy nie włącza jej za ciebie. Bitwarden jej nie zastępuje, sam z niej korzysta. KeePassXC może, jeśli ma włączone **Secret Service Integration**, ale z Calendar Clock tego nie wypróbowano.
+
 ## Instalacja
 
 ### Fedora 44 lub nowsza
@@ -86,15 +110,11 @@ Skrót klawiszowy dla `calendar-clock toggle` można dodać w ustawieniach COSMI
 calendar-clock autostart on
 ```
 
-Fedora instaluje z COSMIC bazę kluczy, ale zostawia ją wyłączoną, a bez niej nie da się zapisać hasła. Włącz ją, potem wyloguj się i zaloguj ponownie:
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Konta
 
 Kliknij suwaki w kalendarzu, potem **Dodaj konto**. Tabela w [głównym README](https://github.com/emirhuremcz/calendar-clock#set-up) (po angielsku) mówi, które wybrać.
+
+Jeśli okno Online Accounts pozostanie otwarte po zalogowaniu, zamknij je; kalendarze pojawią się wtedy same.
 
 ## Z terminala
 

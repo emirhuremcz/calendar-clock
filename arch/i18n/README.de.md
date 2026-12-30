@@ -4,6 +4,30 @@
 
 Der Kalender des Omarchy-Plugins in einem eigenen Fenster, für KDE, Sway, COSMIC und andere Wayland-Umgebungen, in denen Programme Leisten platzieren dürfen. **GNOME erlaubt das nicht, dort kann er also nicht laufen.** Farben und Schrift kommen von KDE, hell oder dunkel von den anderen.
 
+## Vor der Installation
+
+**Sie brauchen einen laufenden Schlüsselbund (Keyring).** Er ist der Tresor Ihres Systems für Passwörter: Programme bewahren ihre Anmeldungen darin verschlüsselt auf, und er öffnet sich, wenn Sie sich am Computer anmelden. GNOME Online Accounts, das Sie bei Google, Microsoft und anderen anmeldet, bewahrt sie dort auf, Calendar Clock ebenso. **Ohne Schlüsselbund lässt sich kein Konto hinzufügen.**
+
+| System | Schlüsselbund |
+|---|---|
+| KDE | läuft bereits |
+| COSMIC auf Fedora | installiert, aber ausgeschaltet |
+| Sway und andere | oft keiner; installieren Sie einen, etwa `gnome-keyring` |
+
+Prüfen Sie, ob einer läuft. Keine Antwort heißt, dass keiner läuft:
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+Auf COSMIC unter Fedora schalten Sie ihn selbst ein. Starten Sie danach den Computer neu:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+Calendar Clock schaltet ihn nie für Sie ein. Bitwarden ersetzt ihn nicht, es nutzt selbst einen. KeePassXC kann es, wenn dort **Secret Service Integration** eingeschaltet ist, das wurde mit Calendar Clock aber nicht ausprobiert.
+
 ## Installation
 
 ### Fedora 44 oder neuer
@@ -86,15 +110,11 @@ Ein Tastenkürzel für `calendar-clock toggle` lässt sich in den COSMIC-Einstel
 calendar-clock autostart on
 ```
 
-Fedora installiert mit COSMIC einen Schlüsselbund, lässt ihn aber ausgeschaltet, und ohne ihn kann kein Passwort gespeichert werden. Schalten Sie ihn ein und melden Sie sich dann ab und wieder an:
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Konten
 
 Klicken Sie im Kalender auf die Schieberegler, dann auf **Konto hinzufügen**. Die Tabelle in der [Haupt-README](https://github.com/emirhuremcz/calendar-clock#set-up) (englisch) sagt, welches Sie wählen.
+
+Bleibt das Fenster von Online Accounts nach der Anmeldung offen, schließen Sie es; die Kalender erscheinen dann von selbst.
 
 ## Im Terminal
 

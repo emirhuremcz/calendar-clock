@@ -12,3 +12,5 @@ Description: calendar for KDE, Sway and others, both ways
  Google, Microsoft 365, Nextcloud and any CalDAV server, and ICS links to read.
  A window of its own for KDE, Sway and other Wayland desktops that let programs
  place panels, which GNOME does not.
+ .
+ Needs a keyring that runs, or no account can be added. KDE has one.

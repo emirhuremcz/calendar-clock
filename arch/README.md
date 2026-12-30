@@ -6,6 +6,33 @@ The calendar of the Omarchy plugin in a window of its own, for KDE, Sway, COSMIC
 programs place panels. **GNOME does not, so it cannot work there.** It takes colors and font from KDE, and light or dark
 from the others.
 
+## Before you install
+
+**You need a keyring that runs.** It is your system's safe for passwords: programs keep their sign-ins in it, encrypted, and it
+opens when you sign in to the computer. GNOME Online Accounts, which signs you in to Google, Microsoft and others, keeps
+them there, and so does Calendar Clock. **Without a keyring no account can be added.**
+
+| System | Keyring |
+|---|---|
+| KDE | runs already |
+| COSMIC on Fedora | installed, but switched off |
+| Sway and others | often none; install one, such as `gnome-keyring` |
+
+See whether one runs. No answer means that none does:
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+On COSMIC on Fedora you switch it on yourself. Then restart the computer:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+Calendar Clock never switches it on for you. Bitwarden does not take its place, it uses one itself. KeePassXC can, with its
+**Secret Service Integration** switched on, but that was not tried with Calendar Clock.
+
 ## Install
 
 ### Fedora 44 or newer
@@ -93,17 +120,12 @@ A keyboard shortcut for `calendar-clock toggle` can be added in COSMIC's setting
 calendar-clock autostart on
 ```
 
-Fedora installs a keyring with COSMIC but leaves it off, and without one no password can be saved. Switch it on, then
-sign out and in again:
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Accounts
 
 Click the sliders in the calendar, then **Add account**. The table in the [main README](https://github.com/emirhuremcz/calendar-clock#set-up)
 says which one to pick.
+
+If the Online Accounts window stays open after you signed in, close it; the calendars then appear by themselves.
 
 ## From the terminal
 

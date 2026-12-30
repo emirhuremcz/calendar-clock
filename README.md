@@ -86,7 +86,8 @@ there. Let waiting changes sync first, or they are lost.
 ## Other systems
 
 The same calendar in a window of its own, for KDE, Sway and COSMIC on Arch, Fedora and Debian, with a clock for KDE's panel.
-[Its README](arch/README.md) tells how to install it. The Omarchy plugin does not load anything from `arch/`, `rpm/` and `deb/`.
+**You need a keyring that runs**, or no account can be added; COSMIC on Fedora has one that is switched off.
+[Its README](arch/README.md) tells about that first, then how to install it. The Omarchy plugin does not load anything from `arch/`, `rpm/` and `deb/`.
 
 ## Help out
 

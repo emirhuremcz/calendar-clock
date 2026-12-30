@@ -4,6 +4,30 @@
 
 O calendário do plugin do Omarchy numa janela própria, para KDE, Sway, COSMIC e outros ambientes Wayland que deixam os programas colocar painéis. **O GNOME não deixa, por isso lá não pode funcionar.** Usa as cores e a letra do KDE, e o modo claro ou escuro dos outros.
 
+## Antes de instalar
+
+**Precisa de um chaveiro (keyring) a funcionar.** É o cofre do sistema para palavras-passe: os programas guardam nele os seus inícios de sessão, cifrados, e abre-se quando entra no computador. O GNOME Online Accounts, que inicia a sessão no Google, na Microsoft e noutros, guarda-os lá, e o Calendar Clock também. **Sem chaveiro não é possível adicionar nenhuma conta.**
+
+| Sistema | Chaveiro |
+|---|---|
+| KDE | já funciona |
+| COSMIC no Fedora | instalado, mas desligado |
+| Sway e outros | muitas vezes nenhum; instale um, como o `gnome-keyring` |
+
+Veja se há algum a funcionar. Se não houver resposta, não há nenhum:
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+No COSMIC do Fedora é você que o liga. Depois reinicie o computador:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+O Calendar Clock nunca o liga por si. O Bitwarden não o substitui, ele próprio usa um. O KeePassXC pode fazê-lo, se tiver **Secret Service Integration** ligado, mas isso não foi experimentado com o Calendar Clock.
+
 ## Instalação
 
 ### Fedora 44 ou mais recente
@@ -86,15 +110,11 @@ Nas definições do COSMIC pode adicionar um atalho de teclado para `calendar-cl
 calendar-clock autostart on
 ```
 
-O Fedora instala um chaveiro com o COSMIC mas deixa-o desligado, e sem ele nenhuma palavra-passe pode ser guardada. Ligue-o, depois termine a sessão e volte a entrar:
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Contas
 
 Clique nos controlos deslizantes do calendário e depois em **Adicionar conta**. A tabela no [README principal](https://github.com/emirhuremcz/calendar-clock#set-up) (em inglês) diz qual escolher.
+
+Se a janela do Online Accounts ficar aberta depois de iniciar a sessão, feche-a; os calendários aparecem então sozinhos.
 
 ## No terminal
 

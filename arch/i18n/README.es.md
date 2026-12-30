@@ -4,6 +4,30 @@
 
 El calendario del complemento de Omarchy en su propia ventana, para KDE, Sway, COSMIC y otros escritorios Wayland que permiten a los programas colocar paneles. **GNOME no lo permite, así que allí no puede funcionar.** Toma los colores y la letra de KDE, y el modo claro u oscuro de los demás.
 
+## Antes de instalar
+
+**Necesita un depósito de claves (keyring) en marcha.** Es la caja fuerte de contraseñas de su sistema: los programas guardan en él sus inicios de sesión, cifrados, y se abre cuando usted entra en el equipo. GNOME Online Accounts, que inicia la sesión en Google, Microsoft y otros, los guarda ahí, y Calendar Clock también. **Sin él no se puede añadir ninguna cuenta.**
+
+| Sistema | Depósito de claves |
+|---|---|
+| KDE | ya funciona |
+| COSMIC en Fedora | instalado, pero apagado |
+| Sway y otros | a menudo ninguno; instale uno, como `gnome-keyring` |
+
+Compruebe si hay uno en marcha. Si no hay respuesta, no hay ninguno:
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+Con COSMIC en Fedora lo activa usted mismo. Después reinicie el equipo:
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+Calendar Clock nunca lo activa por usted. Bitwarden no lo sustituye, él mismo usa uno. KeePassXC puede hacerlo, si tiene activado **Secret Service Integration**, pero no se probó con Calendar Clock.
+
 ## Instalación
 
 ### Fedora 44 o posterior
@@ -86,15 +110,11 @@ En los ajustes de COSMIC se puede añadir un atajo de teclado para `calendar-clo
 calendar-clock autostart on
 ```
 
-Fedora instala un depósito de claves con COSMIC, pero lo deja apagado, y sin él no se puede guardar ninguna contraseña. Actívelo, cierre la sesión y vuelva a entrar:
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Cuentas
 
 Pulse los controles deslizantes del calendario y luego **Añadir cuenta**. La tabla del [README principal](https://github.com/emirhuremcz/calendar-clock#set-up) (en inglés) dice cuál elegir.
+
+Si la ventana de Online Accounts sigue abierta después de iniciar la sesión, ciérrela; los calendarios aparecen entonces solos.
 
 ## Desde el terminal
 

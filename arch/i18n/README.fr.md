@@ -4,6 +4,30 @@
 
 Le calendrier du module Omarchy dans sa propre fenêtre, pour KDE, Sway, COSMIC et les autres bureaux Wayland qui laissent les programmes placer des panneaux. **GNOME ne le permet pas, il ne peut donc pas y fonctionner.** Il reprend les couleurs et la police de KDE, et le mode clair ou sombre des autres.
 
+## Avant l’installation
+
+**Il vous faut un trousseau de clés (keyring) actif.** C’est le coffre de votre système pour les mots de passe : les programmes y gardent leurs connexions, chiffrées, et il s’ouvre quand vous ouvrez votre session. GNOME Online Accounts, qui vous connecte à Google, Microsoft et d’autres, les y garde, et Calendar Clock aussi. **Sans trousseau, aucun compte ne peut être ajouté.**
+
+| Système | Trousseau de clés |
+|---|---|
+| KDE | déjà actif |
+| COSMIC sur Fedora | installé, mais désactivé |
+| Sway et autres | souvent aucun ; installez-en un, comme `gnome-keyring` |
+
+Vérifiez s’il y en a un d’actif. Aucune réponse signifie qu’il n’y en a pas :
+
+```bash
+busctl --user list | grep org.freedesktop.secrets
+```
+
+Avec COSMIC sur Fedora, vous l’activez vous-même. Redémarrez ensuite l’ordinateur :
+
+```bash
+systemctl --user enable oo7-daemon
+```
+
+Calendar Clock ne l’active jamais à votre place. Bitwarden ne le remplace pas, il en utilise un lui-même. KeePassXC le peut, si **Secret Service Integration** y est activé, mais cela n’a pas été essayé avec Calendar Clock.
+
 ## Installation
 
 ### Fedora 44 ou plus récente
@@ -86,15 +110,11 @@ Un raccourci clavier pour `calendar-clock toggle` peut être ajouté dans les pa
 calendar-clock autostart on
 ```
 
-Fedora installe un trousseau de clés avec COSMIC mais le laisse désactivé, et sans lui aucun mot de passe ne peut être enregistré. Activez-le, puis fermez et rouvrez votre session :
-
-```bash
-systemctl --user enable oo7-daemon
-```
-
 ## Comptes
 
 Cliquez sur les curseurs dans le calendrier, puis sur **Ajouter un compte**. Le tableau du [README principal](https://github.com/emirhuremcz/calendar-clock#set-up) (en anglais) indique lequel choisir.
+
+Si la fenêtre Online Accounts reste ouverte après la connexion, fermez-la ; les calendriers apparaissent alors d’eux-mêmes.
 
 ## Dans le terminal
 

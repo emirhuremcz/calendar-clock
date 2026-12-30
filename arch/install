@@ -1,0 +1,11 @@
+#!/bin/bash
+# install FOLDER: put everything a package holds into FOLDER, where a system would have it. All recipes use this.
+set -euo pipefail
+umask 022; share=${1:?a folder is needed}/usr/share; cd "$(dirname "$0")/.."
+arch/build "$share/calendar-clock"
+install -Dm755 arch/calendar-clock -t "$1/usr/bin"
+install -Dm644 arch/calendar-clock.desktop -t "$share/applications"
+widget=$share/plasma/plasmoids/io.github.emirhuremcz.calendar-clock
+install -Dm644 arch/plasmoid/metadata.json -t "$widget"
+install -Dm644 arch/plasmoid/contents/ui/main.qml -t "$widget/contents/ui"
+install -Dm644 COMMAND.md -t "$share/doc/calendar-clock"

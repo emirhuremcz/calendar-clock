@@ -1,0 +1,9 @@
+#!/bin/bash
+# package FOLDER: build the Fedora package from what is committed here and put it into FOLDER; needs rpm-build
+set -euo pipefail
+to=$(realpath "${1:?a folder is needed}"); from=$(cd "$(dirname "$0")/.." && pwd); work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+git -C "$from" archive --prefix=x/ HEAD rpm/calendar-clock.spec | tar -x -C "$work" --strip-components=2
+version=$(sed -n 's/^Version: *//p' "$work/calendar-clock.spec")
+git -C "$from" archive --prefix="calendar-clock-$version/" -o "$work/calendar-clock-$version.tar.gz" HEAD
+rpmbuild -bb --quiet --define "_topdir $work/top" --define "_sourcedir $work" --define "_rpmdir $work/made" "$work/calendar-clock.spec"
+cp "$work"/made/noarch/*.rpm "$to/"

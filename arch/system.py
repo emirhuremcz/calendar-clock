@@ -1,15 +1,32 @@
-"""All that the scripts know of the system around them, here plain Arch. The same names as
+"""All that the scripts know of the system around them, here Arch, Fedora and Debian. The same names as
 in Omarchy's system.py. Uses nothing outside Python itself."""
 
 import os
+import platform
 import re
 import shlex
 import shutil
 import subprocess
 
+# How each system installs, and what it calls the packages of secret-tool, notify-send and Python's modules.
+SYSTEMS = {"arch": ("sudo pacman -S --needed", "libsecret", "libnotify", "python-"),
+           "fedora": ("sudo dnf install", "libsecret", "libnotify", "python3-"),
+           "debian": ("sudo apt install", "libsecret-tools", "libnotify-bin", "python3-")}
+
+
+def which_system():
+    """The one this is or is made from; Arch where nothing tells."""
+    try:
+        release = platform.freedesktop_os_release()
+    except OSError:
+        return "arch"
+    return next((name for name in (release["ID"], *release.get("ID_LIKE", "").split()) if name in SYSTEMS), "arch")
+
+
+INSTALL, SECRET, NOTIFY, PYTHON = SYSTEMS[which_system()]
 # What has to be there, and the package it comes in.
-PROGRAMS = {"vdirsyncer": "vdirsyncer", "gnome-online-accounts-gtk": "gnome-online-accounts-gtk", "secret-tool": "libsecret", "notify-send": "libnotify"}
-MODULES = {"dateutil": "python-dateutil", "requests": "python-requests"}
+PROGRAMS = {"vdirsyncer": "vdirsyncer", "gnome-online-accounts-gtk": "gnome-online-accounts-gtk", "secret-tool": SECRET, "notify-send": NOTIFY}
+MODULES = {"dateutil": PYTHON + "dateutil", "requests": PYTHON + "requests"}
 TERMINALS = (("xdg-terminal-exec",), ("foot",), ("alacritty", "-e"), ("kitty",), ("ghostty", "-e"), ("konsole", "-e"), ("wezterm", "start", "--"), ("gnome-terminal", "--"), ("xterm", "-e"))
 
 
@@ -45,8 +62,8 @@ def install(packages):
     """In a terminal, where the person confirms."""
     own = shlex.split(os.environ.get("TERMINAL", ""))
     terminal = next((list(t) for t in ((*own, "-e") if own else (), *TERMINALS) if t and shutil.which(t[0])), None)
-    if terminal is None or not shutil.which("pacman"):
-        notify("Calendar Clock", "sudo pacman -S " + " ".join(packages), stays=True)
+    if terminal is None or not shutil.which(INSTALL.split()[1]):
+        notify("Calendar Clock", INSTALL + " " + " ".join(packages), stays=True)
         return
-    line = "sudo pacman -S --needed " + " ".join(map(shlex.quote, packages)) + '; echo; read -rp "Enter "'
+    line = INSTALL + " " + " ".join(map(shlex.quote, packages)) + '; echo; read -rp "Enter "'
     subprocess.Popen([*terminal, "bash", "-c", line], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

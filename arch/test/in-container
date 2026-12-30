@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside the container as ana: Sway without a screen, a CalDAV server of its own, and the program.
-set -u; out=/out; exec 2>$out/noise.log; cd ~; export XDG_RUNTIME_DIR=/tmp/run-ana LANG=${TEST_LANG:-en_US.UTF-8} CALENDAR_CLOCK_HOME=$HOME/app PATH=$HOME/bin:$PATH
-mkdir -m 700 -p $XDG_RUNTIME_DIR ~/bin ~/app ~/.config/calendar-clock ~/dav; /src/arch/build ~/app; cp /src/arch/calendar-clock ~/bin/
+set -u; out=/out; exec 2>>$out/noise.log; cd ~; export XDG_RUNTIME_DIR=/tmp/run-ana LANG=${TEST_LANG:-en_US.UTF-8}; app=/usr/share/calendar-clock
+mkdir -m 700 -p $XDG_RUNTIME_DIR ~/.config/calendar-clock ~/dav
 ok() { echo "ok    $*"; }; bad() { echo "WRONG $*"; echo 1 >>/tmp/bad; }
 is() { [[ $2 == "$3" ]] && ok "$1" || bad "$1: $2, not $3"; }
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 QT_QUICK_BACKEND=software XDG_CURRENT_DESKTOP=${TEST_DESKTOP:-sway} WLR_HEADLESS_OUTPUTS=1
@@ -12,21 +12,22 @@ dbus-update-activation-environment WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP 
 echo -n x | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; mako >/dev/null 2>&1 &
 mkfifo /tmp/mouse; python3 /src/arch/test/mouse.py </tmp/mouse >/dev/null & exec 7>/tmp/mouse
 click() { echo "$1 $2" >&7; sleep ${3:-0.6}; }; hover() { echo "$1 $2 -" >&7; sleep 1; }
-window() { quickshell -p ~/app ipc call calendar state 2>/dev/null | tail -1; }
+window() { quickshell -p $app ipc call calendar state 2>/dev/null | tail -1; }
+notes() { makoctl list | sed -n 's/^Notification [0-9]*: //p'; }
 shot() { grim $out/$1.png; }
 
 # A server with a certificate the container trusts, since the program only talks https.
 printf '[server]\nhosts = localhost:5232\nssl = True\ncertificate = /srv/cert.pem\nkey = /srv/key.pem\n[auth]\ntype = none\n[storage]\nfilesystem_folder = %s/dav\n' "$HOME" >~/radicale.conf
-radicale --config ~/radicale.conf >~/radicale.log 2>&1 & for i in {1..50}; do curl -s https://localhost:5232/ >/dev/null && break; sleep 0.1; done
+python3 -m radicale --config ~/radicale.conf >~/radicale.log 2>&1 & for i in {1..50}; do curl -s https://localhost:5232/ >/dev/null && break; sleep 0.1; done
 curl -s -u ana:x -X MKCALENDAR https://localhost:5232/ana/work/ -o /dev/null -w '' --data '<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop><d:displayname>Work</d:displayname></d:prop></d:set></c:mkcalendar>'
 
 calendar-clock toggle bottom left; sleep 0.8; under() { grim -g "20,840 200x40" - | md5sum; }; low=$(under); calendar-clock toggle top center; sleep 0.8; is "opens where the KDE widget says" "$([[ $low != "$(under)" ]] && echo moved) $(window)" "moved closed"; calendar-clock stop; sleep 0.5
 is "starts by itself on toggle" "$(calendar-clock toggle; calendar-clock status)" ok; sleep 2; shot 1-empty
-is "no complaints" "$(quickshell -p ~/app log 2>/dev/null | grep -cE 'ERROR|WARN scene|TypeError|ReferenceError')" 0
-quickshell -p ~/app log 2>/dev/null | grep -E 'ERROR|WARN scene|TypeError|ReferenceError' | head -20
+is "no complaints" "$(quickshell -p $app log 2>/dev/null | grep -cE 'ERROR|WARN scene|TypeError|ReferenceError')" 0
+quickshell -p $app log 2>/dev/null | grep -E 'ERROR|WARN scene|TypeError|ReferenceError' | head -20
 calendar-clock hide
-[[ ${1:-} == look ]] && { swaymsg -t get_outputs | jq -c '.[0]|{r:.rect,l:[.layer_shell_surfaces[]?|{namespace,layer,extent}]}';  quickshell -p ~/app log 2>&1 | tail -8; calendar-clock stop; exit; }
-cd ~/app; python3 -B - <<'P' && ok "account added" || bad "account"
+[[ ${1:-} == look ]] && { swaymsg -t get_outputs | jq -c '.[0]|{r:.rect,l:[.layer_shell_surfaces[]?|{namespace,layer,extent}]}';  quickshell -p $app log 2>&1 | tail -8; calendar-clock stop; exit; }
+cd $app; python3 -B - <<'P' && ok "account added" || bad "account"
 import accounts, urllib.parse
 accounts.tidy_url = lambda u: u
 found = accounts.add_server("https://localhost:5232/ana/", "ana", "x"); assert [e["name"] for e in found] == ["Work"], found; accounts.recolor(found[0]["id"], "#7aa2f7")
@@ -36,42 +37,48 @@ server() { grep -rh "$1" ~/dav --include='*.ics' 2>/dev/null | wc -l; }
 type() { wtype -k Shift_L -s 120 -d 25 "$@"; sleep 0.4; }  # the first key of a new keyboard gets lost
 until_there() { for i in {1..40}; do [[ $(server "$1") == "$2" ]] && break; sleep 0.25; done; is "$3" "$(server "$1")" "$2"; }
 
+# Where a day of this month is: in the month (70 by 40 each) and in the form's small one (30 by 26). Weeks start on Sunday here.
+lead=$(date -d "$(date +%Y-%m-01)" +%w); month=$(date +%Y%m)
+day() { local n=$((lead + $1 - 1)); echo "$((447 + n % 7 * 70)) $((150 + n / 7 * 40))"; }
+small() { local n=$((lead + $1 - 1)); echo "$((501 + n % 7 * 30)) $((259 + n / 7 * 26))"; }
+later() { date -d "+$1 days" +%F; }
+
 # As a person would: open, click a day in the middle of the month, type, save.
 calendar-clock show; sleep 2.5; shot 2-month
-click ${DAY:-587 309} 1; shot 3-form
-under() { grim -g "490,230 200x150" - | md5sum; }; plain=$(under); click 540 165 0.7; open=$(under); click 400 370 0.7; beside=$(under)
+click ${DAY:-$(day 17)} 1; shot 3-form
+under() { echo "5 890 -" >&7; sleep 0.2; grim -g "490,230 200x150" - | md5sum; }; plain=$(under); click 540 165 0.7; open=$(under); click 400 370 0.7; beside=$(under)
 click 540 165 0.7; again=$(under); click 650 165 0.7; time=$(under); click 400 370 0.7
 is "a click beside the small month or the times closes them, and only them" "$([[ $plain != "$open" ]] && echo opened) $([[ $beside == "$plain" ]] && echo closed) $([[ $again == "$open" ]] && echo again) $([[ $time != "$plain" && $(under) == "$plain" ]] && echo times) $(window)" "opened closed again times event"
-click 540 165 0.7; shot 3b-date; click 591 363 0.5; click 650 165 0.7; shot 3c-time; click 660 300 0.5; click 650 209 0.7; shot 3d-end; click 660 340 0.5; shot 3e-picked; click 640 84 0.4
-type "Dentist"; click ${SAVE:-876 538} 1.5; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; is "on the day and at the time picked" "$(grep -rhE "^DT(START|END)" ~/dav --include="*.ics" | grep -oE "2026[0-9T]+" | paste -sd " ")" "20261230T090000 20261230T103000"; shot 4-saved
-click ${PICKED:-657 309} 1; shot 5-day; click ${EVENT:-640 92} 1.2; click 700 84 0.3; type -M ctrl -k a -m ctrl; type "Moved"; type -M ctrl -k Return -m ctrl; sleep 1.2; shot 5b-changed; until_there "SUMMARY:Moved" 1 "a change reaches the server"
+click 540 165 0.7; shot 3b-date; click $(small 18) 0.5; click 650 165 0.7; shot 3c-time; click 660 300 0.5; click 650 209 0.7; shot 3d-end; click 660 340 0.5; shot 3e-picked; click 640 84 0.4
+type "Dentist"; click ${SAVE:-876 538} 1.5; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; is "on the day and at the time picked" "$(grep -rhE "^DT(START|END)" ~/dav --include="*.ics" | grep -oE "$month[0-9T]+" | paste -sd " ")" "${month}18T090000 ${month}18T103000"; shot 4-saved
+click ${PICKED:-$(day 18)} 1; shot 5-day; click ${EVENT:-640 92} 1.2; click 700 84 0.3; type -M ctrl -k a -m ctrl "Moved"; type -M ctrl -k Return -m ctrl; sleep 1.2; shot 5b-changed; until_there "SUMMARY:Moved" 1 "a change reaches the server"
 calendar-clock agenda; sleep 1; shot 6-agenda
 is "agenda" "$(window)" agenda; type -k Escape; is "escape goes back" "$(window)" month; type -k Escape; is "and then closes it" "$(window)" closed
 calendar-clock show; sleep 1; click ${GEAR:-887 41} 1.5; shot 7-calendars; click 60 700 0.6; is "a click beside it closes it" "$(window)" closed
 # Deleted elsewhere: gone here after a sync.
-(cd ~/app; id=$(jq -r '.calendars[0].id' ~/.config/calendar-clock/calendars.json); echo '{"title":"Stays","start":"2027-01-05T10:00","end":"2027-01-05T11:00"}' | python3 -B edit.py create $id >/dev/null; python3 -B sync.py >/dev/null; f=$(grep -rl SUMMARY:Moved ~/dav --include='*.ics' | head -1); curl -s -u ana:x -X DELETE "https://localhost:5232/ana/work/${f##*/}" -o /dev/null
+(cd $app; id=$(jq -r '.calendars[0].id' ~/.config/calendar-clock/calendars.json); echo '{"title":"Stays","start":"'$(later 20)'T10:00","end":"'$(later 20)'T11:00"}' | python3 -B edit.py create $id >/dev/null; python3 -B sync.py >/dev/null; f=$(grep -rl SUMMARY:Moved ~/dav --include='*.ics' | head -1); curl -s -u ana:x -X DELETE "https://localhost:5232/ana/work/${f##*/}" -o /dev/null
 is "a sync after a change elsewhere" "$(python3 -B sync.py | jq -c '[.calendars[].status]')" '["ok"]'
-is "what was deleted elsewhere is gone, the rest stays" "$(python3 -B events.py 2026-12-01 2027-01-31 | jq -c '[.events[].title]')" '["Stays"]')
+is "what was deleted elsewhere is gone, the rest stays" "$(python3 -B events.py $(date +%Y-%m-01) $(later 40) | jq -c '[.events[].title]')" '["Stays"]')
 
 # Changed on both sides: the server's stays, and both the command and a notification say so.
-uid=$(calendar-clock add "Both" --start 2027-01-07T10:00 --json | jq -r .uid); there=$(grep -rl "SUMMARY:Both" ~/dav --include='*.ics' | head -1)
+uid=$(calendar-clock add "Both" --start $(later 22)T10:00 --json | jq -r .uid); there=$(grep -rl "SUMMARY:Both" ~/dav --include='*.ics' | head -1)
 theirs() { curl -s -u ana:x "https://localhost:5232/ana/work/${there##*/}" | sed "s/^SUMMARY:.*/SUMMARY:$1\r/" | curl -s -u ana:x -X PUT -H 'Content-Type: text/calendar' --data-binary @- "https://localhost:5232/ana/work/${there##*/}" -o /dev/null; }
 theirs Theirs; is "a change is not kept over a newer one, and the command says so" "$(calendar-clock edit work "$uid" --title Mine --json | jq -r .error) $(calendar-clock get work "$uid" --json | jq -r .title)" "dropped Theirs"
-is "so does a notification" "$(makoctl list -j 2>/dev/null | jq -r '.. | .summary? // empty | if type=="object" then .data else . end' | grep -c Theirs)" 1; makoctl dismiss -a
+is "so does a notification" "$(notes | grep -c Theirs)" 1; makoctl dismiss -a
 theirs Newer; is "neither is a deletion" "$(calendar-clock delete work "$uid" --json | jq -r .error) $(server "SUMMARY:Newer")" "dropped 1"; makoctl dismiss -a
 is "the next one is kept" "$(calendar-clock edit work "$uid" --title Mine --json | jq -r .sent) $(server "SUMMARY:Mine")" "true 1"; calendar-clock delete work "$uid" >/dev/null
 
 # The command line, all the way to the server and back.
-uid=$(calendar-clock add "From a script" --start 2027-01-06T10:00 --json | jq -r 'select(.sent) | .uid'); is "the command adds an event on the server" "$(server "SUMMARY:From a script")" 1
+uid=$(calendar-clock add "From a script" --start $(later 21)T10:00 --json | jq -r 'select(.sent) | .uid'); is "the command adds an event on the server" "$(server "SUMMARY:From a script")" 1
 is "changes it there" "$(calendar-clock edit work "$uid" --title "Changed by a script" --start 12:00 --json | jq .sent) $(server "SUMMARY:Changed by a script")" "true 1"
-is "lists it" "$(calendar-clock list 2027-01-06 | tail -1)" "  12:00-13:00  Changed by a script  [Work]"
+is "lists it" "$(calendar-clock list $(later 21) | tail -1)" "  12:00-13:00  Changed by a script  [Work]"
 is "and deletes it" "$(calendar-clock delete work "$uid" --json | jq .sent) $(server "SUMMARY:Changed by a script")" "true 0"
 
 calendar-clock show; sleep 1; click 887 41 1; click 390 207 0.8; click 400 207 1; is "it makes room for the accounts window" "$(window)" closed; shot 7b-online; pkill gnome-online; sleep 0.5; makoctl dismiss -a
-is "a reminder is a notification" "$(cd ~/app; python3 -B -c "import system; system.notify('Hello <b>', 'x', stays=True)"; sleep 0.5; makoctl list -j 2>/dev/null | jq -r '.. | .summary? // empty | if type=="object" then .data else . end' | head -1)" "Hello <b>"
+is "a reminder is a notification" "$(cd $app; python3 -B -c "import system; system.notify('Hello <b>', 'x', stays=True)"; sleep 0.5; notes | head -1)" "Hello <b>"
 for theme in '{"dark":false}' '{"background":"#282828","foreground":"#ebdbb2","accent":"#d79921","font":"DejaVu Sans Mono"}'; do
   f=~/.config/calendar-clock/settings.json; echo "{\"theme\":$theme,\"position\":\"right\"}" >$f; sleep 0.7; calendar-clock show; sleep 1.2; shot "8-theme-$((n = ${n:-0} + 1))"; calendar-clock hide; sleep 0.3
 done
-is "still no complaints" "$(quickshell -p ~/app log 2>/dev/null | grep -cE 'ERROR|WARN scene|TypeError|ReferenceError')" 0; quickshell -p ~/app log | grep -E 'ERROR|WARN scene|TypeError|ReferenceError' | sort | uniq -c | head
+is "still no complaints" "$(quickshell -p $app log 2>/dev/null | grep -cE 'ERROR|WARN scene|TypeError|ReferenceError')" 0; quickshell -p $app log | grep -E 'ERROR|WARN scene|TypeError|ReferenceError' | sort | uniq -c | head
 calendar-clock stop; sleep 0.5; is "stops" "$(calendar-clock status)" stopped
 [[ ! -s /tmp/bad ]]

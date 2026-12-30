@@ -1,0 +1,12 @@
+#!/bin/bash
+# package FOLDER: build the Debian package from what is committed here and put it into FOLDER
+set -euo pipefail
+umask 022; to=$(realpath "${1:?a folder is needed}"); from=$(cd "$(dirname "$0")/.." && pwd); work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/src" "$work/root/DEBIAN"; root=$work/root
+git -C "$from" archive HEAD | tar -x -C "$work/src"
+"$work/src/arch/install" "$root"
+install -Dm644 "$work/src/LICENSE" "$root/usr/share/doc/calendar-clock/copyright"
+sed "/^Architecture:/a Installed-Size: $(du -sk --apparent-size "$root/usr" | cut -f1)" "$work/src/deb/control" >"$root/DEBIAN/control"
+(cd "$root" && find usr -type f -print0 | sort -z | xargs -0 md5sum) >"$root/DEBIAN/md5sums"
+chmod 755 "$root"
+dpkg-deb --root-owner-group --build "$root" "$to/calendar-clock_$(sed -n 's/^Version: //p' "$root/DEBIAN/control")_all.deb" >/dev/null

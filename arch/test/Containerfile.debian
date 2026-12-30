@@ -1,0 +1,14 @@
+# A plain Debian: what deb/control asks for, then what the test needs. Without recommended packages, so that a missing one shows.
+ARG BASE=trixie
+FROM docker.io/library/debian:$BASE
+ARG BASE=trixie
+ENV DEBIAN_FRONTEND=noninteractive
+# Debian 13 has Quickshell in its backports.
+RUN if [ "$BASE" = trixie ]; then echo 'deb http://deb.debian.org/debian trixie-backports main' >/etc/apt/sources.list.d/backports.list; fi \
+ && apt-get update && apt-get install -y --no-install-recommends ca-certificates quickshell qt6-wayland vdirsyncer python3-dateutil python3-requests libsecret-tools libnotify-bin gnome-online-accounts-gtk procps systemd \
+      qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window
+RUN apt-get install -y --no-install-recommends sway foot grim jq libgl1-mesa-dri gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk wtype bc python3-pywayland libwayland-dev pkgconf fonts-dejavu radicale openssl \
+      python3-cryptography mako-notifier locales dbus dbus-user-session curl git libcap2-bin
+RUN printf 'en_US.UTF-8 UTF-8\nhr_HR.UTF-8 UTF-8\nde_DE.UTF-8 UTF-8\n' >/etc/locale.gen && locale-gen; setcap -r /usr/bin/sway || true; useradd -m -s /bin/bash ana
+# Debian has no package of it.
+COPY --from=localhost/calendar-clock-arch /usr/share/wlr-protocols/unstable/wlr-virtual-pointer-unstable-v1.xml /usr/share/wlr-protocols/unstable/

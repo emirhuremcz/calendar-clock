@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location("arch_system", ARCH / "system.py")
 class Arch(unittest.TestCase):
     def test_the_same_names(self):
         def names(path):
-            tree = ast.parse(path.read_text()); return {n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)} | {t.id: [] for n in tree.body if isinstance(n, ast.Assign) for t in n.targets}
+            tree = ast.parse(path.read_text()); return {n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)} | {t.id: [] for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
         ours, theirs = names(ARCH / "system.py"), names(CODE / "system.py"); self.assertEqual({k: ours.get(k) for k in theirs}, theirs)
         members = lambda path: set(re.findall(r"^  (?:readonly property \w+|function) (\w+)", path.read_text(), re.M))
         self.assertEqual(members(CODE / "kit/Theme.qml") - members(ARCH / "kit/Theme.qml"), set())
@@ -31,6 +31,23 @@ class Arch(unittest.TestCase):
     def test_the_kde_widget(self):
         import json; meta = json.loads((ARCH / "plasmoid/metadata.json").read_text()); self.assertEqual(meta["KPlugin"]["Id"], json.loads((CODE / "manifest.json").read_text())["id"])
         self.assertIn('"calendar-clock toggle "', (ARCH / "plasmoid/contents/ui/main.qml").read_text())
+
+    def test_every_system(self):
+        found = {}
+        for text in ({"ID": "arch"}, {"ID": "fedora"}, {"ID": "debian"}, {"ID": "linuxmint", "ID_LIKE": "ubuntu debian"}, {"ID": "other"}):
+            with mock.patch.object(system.platform, "freedesktop_os_release", lambda: text): found[text["ID"]] = system.which_system()
+        with mock.patch.object(system.platform, "freedesktop_os_release", side_effect=OSError): self.assertEqual(system.which_system(), "arch")
+        self.assertEqual(found, {"arch": "arch", "fedora": "fedora", "debian": "debian", "linuxmint": "debian", "other": "arch"})
+        with mock.patch.object(system, "INSTALL", "sudo apt install"), mock.patch.object(system.shutil, "which", lambda name: None), mock.patch.object(system, "notify") as told:
+            system.install(["a", "b"]); self.assertEqual(told.call_args.args[1], "sudo apt install a b")
+
+    def test_the_recipes(self):
+        import json; version = json.loads((CODE / "manifest.json").read_text())["version"]; read = lambda name: (CODE / name).read_text()
+        self.assertEqual([re.search(r, read(f), re.M)[1] for f, r in (("arch/PKGBUILD", r"^pkgver=(.+)$"), ("rpm/calendar-clock.spec", r"^Version: +(.+)$"), ("deb/control", r"^Version: (.+)-1$"))], [version] * 3)
+        # Each asks for all that the scripts look for, by that system's name.
+        for name, recipe in (("arch", "arch/PKGBUILD"), ("fedora", "rpm/calendar-clock.spec"), ("debian", "deb/control")):
+            _, secret, notify, python = system.SYSTEMS[name]; asked = set(re.findall(r"[\w.+-]+", read(recipe)))
+            self.assertLessEqual({"quickshell", "vdirsyncer", "gnome-online-accounts-gtk", secret, notify, python + "dateutil", python + "requests"}, asked, recipe)
 
     def test_language(self):
         for env, code in (({"LANG": "hr_HR.UTF-8"}, "hr-HR"), ({"LANG": "pt_BR.UTF-8", "LC_ALL": "de_DE"}, "de-DE"), ({"LANGUAGE": "fr:en", "LANG": "en_US"}, "fr"), ({"LANG": "C"}, "en"), ({}, "en")):

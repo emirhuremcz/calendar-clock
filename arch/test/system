@@ -1,0 +1,32 @@
+#!/bin/bash
+# system NAME [look]: runs inside the container as root. Builds the package, installs an older one and updates it,
+# tries the program as ana, and removes it.
+set -u; name=${1%-testing}; exec 2>>/out/noise.log
+ok() { echo "ok    $*"; }; bad() { echo "WRONG $*"; wrong=1; }; wrong=0
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /srv/key.pem -out /srv/cert.pem; chmod 644 /srv/key.pem
+if [[ $name == debian ]]; then cp /srv/cert.pem /usr/local/share/ca-certificates/test.crt; update-ca-certificates >&2; else trust anchor /srv/cert.pem; fi
+
+# As ana, who may not write to what is mounted here.
+git config --system --add safe.directory '*'
+case $name in
+arch) recipe=arch add="pacman -U --noconfirm" remove="pacman -R --noconfirm calendar-clock" ;;
+fedora) recipe=rpm add="dnf -y --disablerepo=* install" remove="dnf -y --disablerepo=* --setopt=clean_requirements_on_remove=False remove calendar-clock" ;;
+debian) recipe=deb add="dpkg -i" remove="dpkg -P calendar-clock" ;;
+esac
+su ana -c "set -e; mkdir /tmp/new /tmp/old; git clone -q /src /tmp/before; cd /tmp/before
+  sed -i 's/\"version\": \".*\"/\"version\": \"1.0.0\"/' manifest.json; sed -i 's/^pkgver=.*/pkgver=1.0.0/' arch/PKGBUILD
+  sed -i 's/^Version:\( *\).*/Version:\11.0.0/' rpm/calendar-clock.spec; sed -i 's/^Version: .*/Version: 1.0.0-1/' deb/control
+  echo '{}' >i18n/gone.json; git add -A; git -c user.name=x -c user.email=x@x commit -qm x
+  $recipe/package /tmp/old; /src/$recipe/package /tmp/new" >&2 && ok "builds the package" || { bad "building the package"; exit 1; }
+cp /tmp/new/* /out/
+$add /tmp/old/* >&2 && [[ -f /usr/share/calendar-clock/i18n/gone.json ]] && ok "installs with what it asks for" || { bad "installing"; exit 1; }
+$add /tmp/new/* >&2 && [[ ! -e /usr/share/calendar-clock/i18n/gone.json ]] && grep -q . /usr/share/calendar-clock/shell.qml && ok "updates, and leaves nothing of the old one" || bad "updating"
+[[ $(cd /usr/share/calendar-clock && su ana -c "python3 -B packages.py") == '{"missing": []}' ]] && ok "misses nothing" || bad "something is missing"
+
+su ana -c "dbus-run-session -- /src/arch/test/in-container ${2:-}" || wrong=1
+
+$remove >&2 && ok "is removed" || bad "removing"
+left=$(find /usr /etc /opt /var/lib -xdev -name '*calendar-clock*' ! -path '/usr/share/ca-certificates*')
+[[ -z $left ]] && ok "leaves nothing in the system" || bad "left: $left"
+[[ -n ${2:-} || -f /home/ana/.config/calendar-clock/calendars.json ]] && ok "keeps the person's calendars" || bad "the person's calendars are gone"
+exit $wrong

@@ -7,7 +7,7 @@ bar, and adds your events to its popup.
 
 - **Both ways:** Google, Microsoft 365, Nextcloud, and CalDAV servers such as iCloud or Fastmail. ICS links and
   Thunderbird's local calendars can be read.
-- **Month, day and agenda:** dots on the days, a tooltip with what is on, a click for the day's list under the month, and a table for
+- **Month, day and agenda:** dots on the days, a tooltip with what is on, a click for the day's list under the month, the right button for a new event, and a table for
   today, 7 or 30 days.
 - **Events:** repeats, reminders, location, link, notes, private, and guests suggested from your address book.
 - **Invitations and meetings:** accept, maybe or decline in the event, and **Join** for Meet, Teams, Zoom and others.

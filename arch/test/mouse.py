@@ -1,4 +1,5 @@
-"""A mouse for a Sway without one: reads "X Y" lines and clicks there, "X Y -" only goes there, "X Y wheel" turns the wheel down there."""
+"""A mouse for a Sway without one: reads "X Y" lines and clicks there, "X Y -" only goes there, "X Y wheel" turns the wheel down there,
+"X Y right" clicks with the right button."""
 import os, sys, time, subprocess, tempfile
 folder = tempfile.mkdtemp(); os.mkdir(folder + "/made")
 subprocess.run([sys.executable, "-m", "pywayland.scanner", "-i", "/usr/share/wayland/wayland.xml", "/usr/share/wlr-protocols/unstable/wlr-virtual-pointer-unstable-v1.xml", "-o", folder + "/made"], check=True)
@@ -24,5 +25,5 @@ for line in iter(sys.stdin.readline, ""):
     go(int(x) + 1, int(y)); time.sleep(0.05); go(int(x), int(y)); time.sleep(0.12)
     if only == ["wheel"]:
         for _ in range(3): pointer.axis_source(0); pointer.axis_discrete(now(), 0, 15.0, 1); pointer.frame(); display.roundtrip(); time.sleep(0.05)
-    if not only:
-        for state in (1, 0): pointer.button(now(), 0x110, state); pointer.frame(); display.roundtrip(); time.sleep(0.05)
+    if not only or only == ["right"]:
+        for state in (1, 0): pointer.button(now(), 0x111 if only else 0x110, state); pointer.frame(); display.roundtrip(); time.sleep(0.05)

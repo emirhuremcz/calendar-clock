@@ -85,6 +85,15 @@ Panel {
   // ---- The events and all that is done with them.
   readonly property var eventsByDay: cal.eventsByDay  // BarWidget.qml looks here for whether all of it loaded
 
+  DayMenu {
+    id: dayMenu
+    texts: strings
+    foreground: root.contentForeground
+    fontFamily: root.contentFontFamily
+    onAdding: function(day) { cal.newEventOn(day) }
+    onDismissed: cal.focusWanted()
+  }
+
   Calendar {
     id: cal
     opened: root.opened
@@ -119,6 +128,7 @@ Panel {
     // waiting behind a closed popup for the next time it opens.
     if (root.editingLife) root.cancelEditingLife()
     root.controller.hide()
+    dayMenu.close()
     cal.rest()
   }
 
@@ -747,9 +757,10 @@ Panel {
 
                       HoverHandler { id: dayHover; cursorShape: Qt.PointingHandCursor }
                       TapHandler { onTapped: cal.pickDay(dayCell.modelData.key) }
+                      TapHandler { enabled: cal.writableCalendars.length > 0; acceptedButtons: Qt.RightButton; onTapped: function(point) { dayMenu.openAt(dayCell, point.position, dayCell.modelData.key) } }
 
                       EventsToolTip {
-                        visible: dayHover.hovered && !dayCell.chosen && dayCell.dayEvents.length > 0
+                        visible: dayHover.hovered && !dayCell.chosen && !dayMenu.visible && dayCell.dayEvents.length > 0
                         events: dayCell.dayEvents
                         calendars: cal.calendars
                         texts: strings

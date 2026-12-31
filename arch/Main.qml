@@ -29,7 +29,7 @@ FocusScope {
   }
 
   onOpenedChanged: {
-    if (!opened) { cal.rest(); return }
+    if (!opened) { dayMenu.close(); cal.rest(); return }
     Theme.askAccent()
     clock.resync()
     cal.start()
@@ -40,6 +40,15 @@ FocusScope {
   readonly property bool eventsFailed: cal.eventsFailed
   function showAgenda() { cal.showAgenda() }
   function focusPanel() { Qt.callLater(function() { keys.forceActiveFocus() }) }
+
+  DayMenu {
+    id: dayMenu
+    texts: strings
+    foreground: Theme.foreground
+    fontFamily: Theme.family
+    onAdding: function(day) { cal.newEventOn(day) }
+    onDismissed: cal.focusWanted()
+  }
 
   Calendar {
     id: cal
@@ -178,8 +187,9 @@ FocusScope {
           }
           HoverHandler { id: over; enabled: cell.isDay; cursorShape: Qt.PointingHandCursor }
           TapHandler { enabled: cell.isDay; onTapped: cal.pickDay(cell.modelData.key) }
+          TapHandler { enabled: cell.isDay && cal.writableCalendars.length > 0; acceptedButtons: Qt.RightButton; onTapped: function(point) { dayMenu.openAt(cell, point.position, cell.modelData.key) } }
           EventsToolTip {
-            visible: over.hovered && !cell.chosen && cell.dayEvents.length > 0
+            visible: over.hovered && !cell.chosen && !dayMenu.visible && cell.dayEvents.length > 0
             events: cell.dayEvents
             calendars: cal.calendars
             texts: strings

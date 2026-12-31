@@ -95,6 +95,10 @@ mkdir -p ~/fake; printf '#!/bin/bash\n[[ $* == *accent-color* ]] && exec cat ~/a
 accent() { echo "$1" >~/accent; calendar-clock stop; sleep 0.5; PATH=~/fake:$PATH calendar-clock show; sleep 2; echo "5 890 -" >&7; sleep 0.4; part "370,130 530x250"; }
 plain=$(accent nothing); green=$(accent '{"type":"v","data":[{"type":"v","data":{"type":"(ddd)","data":[0.2,0.8,0.3]}}]}'); shot 9-green
 is "the desktop's accent is ours too" "$([[ $plain != "$green" ]] && echo differs) $([[ $(accent '{"type":"v","data":[{"type":"(ddd)","data":[2,0,0]}]}') == "$plain" ]] && echo sane)" "differs sane"
+calendar-clock hide; sleep 0.3; calendar-clock show; sleep 1
+echo "$(day 20) right" >&7; sleep 0.8; shot 9-menu; type -k Escape; is "escape closes only the menu" "$(window)" month
+echo "$(day 20) right" >&7; sleep 0.8; set -- $(day 20); click $(($1 + 40)) $(($2 + 18)) 1.2; type "Bakery"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Bakery" 1 "the right button adds an event"
+is "on that day" "$(cat "$(grep -rl "SUMMARY:Bakery" ~/dav --include="*.ics" --exclude-dir=.Radicale.cache | head -1)" | grep -oE "^DTSTART.*$(date +%Y%m)20T" | wc -l)" 1
 calendar-clock hide; sleep 0.3
 
 calendar-clock show; sleep 1; click 887 41 1; click 390 207 0.8; click 400 207 1; is "it makes room for the accounts window" "$(window)" closed; shot 7b-online; pkill gnome-online; sleep 0.5; makoctl dismiss -a

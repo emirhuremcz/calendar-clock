@@ -176,6 +176,12 @@ Item {
   // Its events open under the month; the same day again closes them.
   function pickDay(day) { core.viewDay = core.viewDay === day ? "" : day }
 
+  // From the right button: the day opens too, so the new event is seen in it afterwards.
+  function newEventOn(day) {
+    core.viewDay = day
+    core.newEvent(day)
+  }
+
   function newEvent(day) {
     core.backTo = core.view === "agenda" ? "agenda" : "month"
     core.view = "event"

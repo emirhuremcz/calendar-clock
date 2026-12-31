@@ -117,7 +117,7 @@ Panel {
 
   // What the panel shows: month, day, agenda, event or calendars.
   property string view: "month"
-  property string viewDay: ""
+  property string viewDay: ""  // the day whose events are open under the month
   property string backTo: "month"
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
@@ -180,10 +180,7 @@ Panel {
   }
 
   function goBack() {
-    var target = root.view === "event" ? root.backTo : "month"
-    // A day whose last event is gone has nothing left to list.
-    if (target === "day" && !(root.eventsByDay[root.viewDay] || []).length) target = "month"
-    root.view = target
+    root.view = root.view === "event" ? root.backTo : "month"
     root.focusPanel()
   }
 
@@ -193,15 +190,11 @@ Panel {
     root.view = "agenda"
   }
 
-  function pickDay(day) {
-    root.viewDay = day
-    if ((root.eventsByDay[day] || []).length > 0 || root.writableCalendars.length === 0) root.view = "day"
-    else root.newEvent(day)
-  }
+  // Its events open under the month; the same day again closes them.
+  function pickDay(day) { root.viewDay = root.viewDay === day ? "" : day }
 
   function newEvent(day) {
-    root.backTo = root.view === "day" || root.view === "agenda" ? root.view : "month"
-    root.viewDay = day
+    root.backTo = root.view === "agenda" ? "agenda" : "month"
     root.view = "event"
     var now = new Date()
     var hour = day === root.todayKey ? Math.min(23, now.getHours() + 1) : 9
@@ -290,9 +283,10 @@ Panel {
   Helper { id: contactsHelper }
 
   property var missingPackages: []
+  property bool keyringRuns: true
 
   function checkPackages(command) {
-    packagesHelper.run(["packages.py"].concat(command === "" ? [] : [command]), "", function(answer) { root.missingPackages = answer.missing || [] })
+    packagesHelper.run(["packages.py"].concat(command === "" ? [] : [command]), "", function(answer) { root.missingPackages = answer.missing || []; root.keyringRuns = answer.keyring !== false })
   }
 
   Helper { id: packagesHelper }
@@ -301,12 +295,12 @@ Panel {
   Timer {
     interval: 5000
     repeat: true
-    running: root.opened && root.view === "calendars" && root.missingPackages.length > 0
+    running: root.opened && root.view === "calendars" && (root.missingPackages.length > 0 || !root.keyringRuns)
     onTriggered: root.checkPackages("")
   }
 
-  onViewMonthChanged: if (root.opened) Qt.callLater(root.loadEvents)
-  onViewYearChanged: if (root.opened) Qt.callLater(root.loadEvents)
+  onViewMonthChanged: { viewDay = ""; if (root.opened) Qt.callLater(root.loadEvents) }
+  onViewYearChanged: { viewDay = ""; if (root.opened) Qt.callLater(root.loadEvents) }
 
   Process {
     id: eventsProc
@@ -397,6 +391,7 @@ Panel {
     if (root.editingLife) root.cancelEditingLife()
     root.controller.hide()
     root.view = "month"
+    root.viewDay = ""
   }
 
   function toggle() {
@@ -561,7 +556,7 @@ Panel {
         if (dy !== 0) root.moveYear(dy)
       }
       onActivateRequested: if (root.view === "month") root.goToToday()
-      onCloseRequested: { if (root.view === "month") root.close(); else root.goBack() }
+      onCloseRequested: { if (root.view !== "month") root.goBack(); else if (root.viewDay !== "") root.viewDay = ""; else root.close() }
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onTextKey: function(t) {
         if (root.view !== "month") return
@@ -999,7 +994,8 @@ Panel {
                       radius: Style.cornerRadius
                       // Today is outlined, not filled: a lit-up block shouts
                       // over a grid this quiet.
-                      color: dayHover.hovered
+                      readonly property bool chosen: modelData.key === root.viewDay
+                      color: chosen ? Style.selectionFillFor(root.contentForeground, Commons.Color.accent) : dayHover.hovered
                         ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent)
                         : "transparent"
                       border.width: modelData.today ? Style.spacing.hairline : 0
@@ -1042,7 +1038,7 @@ Panel {
                       TapHandler { onTapped: root.pickDay(dayCell.modelData.key) }
 
                       EventsToolTip {
-                        visible: dayHover.hovered && dayCell.dayEvents.length > 0
+                        visible: dayHover.hovered && !dayCell.chosen && dayCell.dayEvents.length > 0
                         events: dayCell.dayEvents
                         calendars: root.calendars
                         texts: strings
@@ -1140,6 +1136,28 @@ Panel {
               }
             }
           }
+
+          DayList {
+            width: parent.width
+            texts: strings
+            events: root.eventsByDay[root.viewDay] || []
+            calendars: root.calendars
+            dayKey: root.viewDay
+            dateLocale: root.labelLocale
+            foreground: root.contentForeground
+            fontFamily: root.contentFontFamily
+            onPicked: function(event) { root.openEvent(event) }
+            onJoined: function(url) { root.join(url) }
+
+            PanelActionButton {
+              visible: root.writableCalendars.length > 0
+              iconText: "󰐕"
+              tooltipText: strings.t("new")
+              foreground: root.contentForeground
+              fontFamily: root.contentFontFamily
+              onClicked: root.newEvent(root.viewDay)
+            }
+          }
         }
 
         // ---- Everything but the month.
@@ -1175,10 +1193,7 @@ Panel {
               text: {
                 if (root.view === "calendars") return strings.t("calendars")
                 if (root.view === "agenda") return strings.t("agenda")
-                if (root.view === "event") return strings.t(!eventForm.existing ? "new" : eventForm.locked ? "details" : "edit")
-                var p = root.viewDay.split("-")
-                if (p.length < 3) return ""
-                return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12).toLocaleDateString(root.labelLocale, strings.t("dayFormat") + " yyyy")
+                return root.view === "event" ? strings.t(!eventForm.existing ? "new" : eventForm.locked ? "details" : "edit") : ""
               }
               color: root.contentForeground
               font.family: root.contentFontFamily
@@ -1190,26 +1205,13 @@ Panel {
               id: addButton
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              visible: (root.view === "day" || root.view === "agenda") && root.writableCalendars.length > 0
+              visible: root.view === "agenda" && root.writableCalendars.length > 0
               iconText: "󰐕"
               tooltipText: strings.t("new")
               foreground: root.contentForeground
               fontFamily: root.contentFontFamily
-              onClicked: root.newEvent(root.view === "agenda" ? root.todayKey : root.viewDay)
+              onClicked: root.newEvent(root.todayKey)
             }
-          }
-
-          DayView {
-            visible: root.view === "day"
-            width: parent.width
-            texts: strings
-            events: root.eventsByDay[root.viewDay] || []
-            calendars: root.calendars
-            dayKey: root.viewDay
-            foreground: root.contentForeground
-            fontFamily: root.contentFontFamily
-            onPicked: function(event) { root.openEvent(event) }
-            onJoined: function(url) { root.join(url) }
           }
 
           AgendaView {
@@ -1260,6 +1262,7 @@ Panel {
             signingIn: onlineHelper.busy
             syncing: syncProc.running
             missing: root.missingPackages
+            keyringRuns: root.keyringRuns
             books: root.books
             reading: contactsHelper.busy
             onBookChosen: function(id) { contactsHelper.run(["contacts.py", "default"], id, root.keepPeople) }

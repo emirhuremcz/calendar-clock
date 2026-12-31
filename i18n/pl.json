@@ -150,6 +150,7 @@
   "onlineAccountsHint": "Wybierz Google, Microsoft 365, WebDAV lub Nextcloud. Dla prywatnego konta Microsoft włącz konto organizacji (Use Organisation Account) i jako Tenant ID wpisz consumers.",
   "error.accounts-missing": "Konta online nie są zainstalowane",
   "error.no-keyring": "Nie zapisano: baza kluczy nie działa lub jest zablokowana",
+  "noKeyring": "Żadna baza kluczy nie działa, więc nie można dodać konta. Najpierw ją włącz; instrukcja mówi jak.",
   "error.signin-refused": "Zaloguj się ponownie w Kontach online, z włączonym kalendarzem",
   "error.signin-timeout": "Nie dodano konta na czas",
   "missing": {

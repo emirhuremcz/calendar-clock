@@ -21,7 +21,7 @@ su ana -c "set -e; mkdir /tmp/new /tmp/old; git clone -q /src /tmp/before; cd /t
 cp /tmp/new/* /out/
 $add /tmp/old/* >&2 && [[ -f /usr/share/calendar-clock/i18n/gone.json ]] && ok "installs with what it asks for" || { bad "installing"; exit 1; }
 $add /tmp/new/* >&2 && [[ ! -e /usr/share/calendar-clock/i18n/gone.json ]] && grep -q . /usr/share/calendar-clock/shell.qml && ok "updates, and leaves nothing of the old one" || bad "updating"
-[[ $(cd /usr/share/calendar-clock && su ana -c "python3 -B packages.py") == '{"missing": []}' ]] && ok "misses nothing" || bad "something is missing"
+[[ $(cd /usr/share/calendar-clock && su ana -c "python3 -B packages.py") == '{"missing": [], "keyring": '* ]] && ok "misses nothing" || bad "something is missing"
 
 su ana -c "dbus-run-session -- /src/arch/test/in-container ${2:-}" || wrong=1
 

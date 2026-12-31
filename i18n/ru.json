@@ -150,6 +150,7 @@
   "onlineAccountsHint": "Выберите Google, Microsoft 365, WebDAV или Nextcloud. Для личной учётной записи Microsoft включите учётную запись организации (Use Organisation Account) и введите consumers как Tenant ID.",
   "error.accounts-missing": "Сетевые учётные записи не установлены",
   "error.no-keyring": "Не сохранено: связка ключей не запущена или заблокирована",
+  "noKeyring": "Связка ключей не запущена, поэтому добавить учётную запись нельзя. Сначала включите её; в руководстве сказано как.",
   "error.signin-refused": "Войдите снова в сетевых учётных записях, с включённым календарём",
   "error.signin-timeout": "Учётная запись не была добавлена вовремя",
   "missing": {

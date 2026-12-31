@@ -140,6 +140,7 @@
   "onlineAccountsHint": "Scegli Google, Microsoft 365, WebDAV o Nextcloud. Per un account Microsoft privato, attiva l’account dell’organizzazione (Use Organisation Account) e scrivi consumers come Tenant ID.",
   "error.accounts-missing": "Account online non è installato",
   "error.no-keyring": "Non salvato: nessun portachiavi è in esecuzione oppure è bloccato",
+  "noKeyring": "Nessun portachiavi è in esecuzione, quindi non si può aggiungere nessun account. Attivane prima uno; la guida spiega come.",
   "error.signin-refused": "Accedi di nuovo in Account online, con Calendario attivo",
   "error.signin-timeout": "Nessun account aggiunto in tempo",
   "missing": {

@@ -1,10 +1,12 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // Where the colors come from, the first that has something to say: the person's own in
 // settings.json, KDE's whole palette, or ours in light or dark with the desktop's accent.
-// Qt follows the desktop's setting by itself, so a change shows at once.
+// Qt follows KDE's colors and light or dark by itself, so a change shows at once. The accent is
+// asked for from the desktop's portal, each time the window opens and when light or dark changes.
 QtObject {
   id: theme
 
@@ -22,7 +24,26 @@ QtObject {
 
   readonly property color background: pick("background", palette.window, "#1e1f24", "#fafafb")
   readonly property color foreground: pick("foreground", palette.windowText, "#eceef2", "#23252b")
-  readonly property color accent: pick("accent", palette.highlight, "#7aa2f7", "#2f6feb")
+  property string desktopAccent: ""
+  readonly property color accent: pick("accent", palette.highlight, desktopAccent || "#7aa2f7", desktopAccent || "#2f6feb")
+  onDarkChanged: askAccent()
+  Component.onCompleted: askAccent()
+
+  function askAccent() { if (!kde && !accentProc.running) accentProc.running = true }
+  // Three numbers from 0 to 1; anything else means that none was chosen.
+  function accentFrom(raw) {
+    try {
+      // Wrapped more than once, and not alike in all versions.
+      var found = JSON.parse(raw)
+      while (Array.isArray(found) ? found.length === 1 : found.data !== undefined) found = Array.isArray(found) ? found[0] : found.data
+      if (found.length === 3 && found.every(function(part) { return typeof part === "number" && part >= 0 && part <= 1 })) return String(Qt.rgba(found[0], found[1], found[2], 1))
+    } catch (e) {}
+    return ""
+  }
+  readonly property Process accentProc: Process {
+    command: ["busctl", "--user", "--json=short", "call", "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings", "Read", "ss", "org.freedesktop.appearance", "accent-color"]
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: theme.desktopAccent = theme.accentFrom(text) }
+  }
   readonly property color urgent: pick("urgent", dark ? "#ff7b72" : "#c62828", "#ff7b72", "#c62828")
   readonly property string family: typeof own.font === "string" && own.font !== "" ? own.font : Application.font.family
   readonly property int body: Math.max(9, Math.min(30, Number(own.fontSize) || 13))

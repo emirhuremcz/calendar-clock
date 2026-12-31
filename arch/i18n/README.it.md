@@ -2,7 +2,7 @@
 
 [English](../README.md) · [Hrvatski](README.hr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · Italiano · [Português](README.pt.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Русский](README.ru.md)
 
-Il calendario del plugin di Omarchy in una finestra propria, per KDE, Sway, COSMIC e altri ambienti Wayland che permettono ai programmi di posizionare pannelli. **GNOME non lo permette, quindi lì non può funzionare.** Prende colori e carattere da KDE, e l’aspetto chiaro o scuro dagli altri.
+Il calendario del plugin di Omarchy in una finestra propria, per KDE, Sway, COSMIC e altri ambienti Wayland che permettono ai programmi di posizionare pannelli. **GNOME non lo permette, quindi lì non può funzionare.** Prende colori e carattere da KDE, l’aspetto chiaro o scuro e il colore d’accento da COSMIC, e l’aspetto chiaro o scuro dagli altri.
 
 ## Prima di installare
 
@@ -33,8 +33,8 @@ Calendar Clock non lo attiva mai al posto tuo. Bitwarden non lo sostituisce, ne 
 ### Fedora 44 o successiva
 
 ```bash
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock-2.0.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.0.0-1.noarch.rpm
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
+sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 Il pacchetto non è firmato: `dnf` avvisa di aver saltato quel controllo e `rpm` da solo può rifiutarlo.
@@ -46,8 +46,8 @@ Debian 13 ha Quickshell, che disegna la finestra, nei backports. Nelle versioni 
 ```bash
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock_2.0.0-1_all.deb
-sudo apt install ./calendar-clock_2.0.0-1_all.deb
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
+sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Poi esci e accedi di nuovo**, prima di aggiungere un account. Potrebbe essere arrivato un nuovo portachiavi, che si apre con l’accesso. Se una password ancora non viene salvata, esci e accedi un’altra volta: la prima volta viene solo creato.
@@ -56,7 +56,7 @@ Lo stesso pacchetto si installa su Ubuntu 26.10, ma lì la finestra non è stata
 
 ### Arch
 
-Crea il pacchetto da te, con il tuo utente, dal commit esatto della versione 2.0.0:
+Crea il pacchetto da te, con il tuo utente, dal commit esatto della versione 2.1.0:
 
 ```bash
 sudo pacman -S --needed base-devel git
@@ -64,7 +64,7 @@ git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
 git checkout --detach 9387cf45dec8b371a300edfb9ad0ff090a1f91ee
 arch/package .
-sudo pacman -U calendar-clock-2.0.0-1-any.pkg.tar.zst
+sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```
 
 Il pacchetto è fatto solo con i file di quel commit; per crearlo non viene scaricato altro. `rpm/package` e `deb/package` creano gli altri due allo stesso modo.

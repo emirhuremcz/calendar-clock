@@ -3,8 +3,8 @@
 English · [Hrvatski](i18n/README.hr.md) · [Deutsch](i18n/README.de.md) · [Français](i18n/README.fr.md) · [Español](i18n/README.es.md) · [Italiano](i18n/README.it.md) · [Português](i18n/README.pt.md) · [Polski](i18n/README.pl.md) · [Čeština](i18n/README.cs.md) · [Русский](i18n/README.ru.md)
 
 The calendar of the Omarchy plugin in a window of its own, for KDE, Sway, COSMIC and other Wayland desktops that let
-programs place panels. **GNOME does not, so it cannot work there.** It takes colors and font from KDE, and light or dark
-from the others.
+programs place panels. **GNOME does not, so it cannot work there.** It takes colors and font from KDE, light, dark
+and accent from COSMIC, and light or dark from the others.
 
 ## Before you install
 
@@ -38,8 +38,8 @@ Calendar Clock never switches it on for you. Bitwarden does not take its place, 
 ### Fedora 44 or newer
 
 ```bash
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock-2.0.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.0.0-1.noarch.rpm
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
+sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 The package is not signed, so `dnf` says that it skipped that check, and plain `rpm` may refuse it.
@@ -51,8 +51,8 @@ Debian 13 has Quickshell, which draws the window, in its backports. Skip the fir
 ```bash
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock_2.0.0-1_all.deb
-sudo apt install ./calendar-clock_2.0.0-1_all.deb
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
+sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Then sign out and in again**, before you add an account. This may have brought a new keyring, which opens with your
@@ -62,7 +62,7 @@ The same package installs on Ubuntu 26.10, but the window was not tried there. O
 
 ### Arch
 
-Build the package yourself, as your own user, from the exact commit of version 2.0.0:
+Build the package yourself, as your own user, from the exact commit of version 2.1.0:
 
 ```bash
 sudo pacman -S --needed base-devel git
@@ -70,7 +70,7 @@ git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
 git checkout --detach 9387cf45dec8b371a300edfb9ad0ff090a1f91ee
 arch/package .
-sudo pacman -U calendar-clock-2.0.0-1-any.pkg.tar.zst
+sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```
 
 The package is made only from the files of that commit; nothing else is downloaded to build it. `rpm/package` and

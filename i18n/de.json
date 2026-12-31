@@ -140,6 +140,7 @@
   "onlineAccountsHint": "Wähle Google, Microsoft 365, WebDAV oder Nextcloud. Für ein privates Microsoft-Konto das Organisationskonto (Use Organisation Account) einschalten und als Tenant ID consumers eingeben.",
   "error.accounts-missing": "Online-Konten ist nicht installiert",
   "error.no-keyring": "Nicht gespeichert: Es läuft kein Schlüsselbund oder er ist gesperrt",
+  "noKeyring": "Es läuft kein Schlüsselbund, daher lässt sich kein Konto hinzufügen. Schalten Sie zuerst einen ein; die Anleitung sagt, wie.",
   "error.signin-refused": "Melde dich in Online-Konten erneut an, mit eingeschaltetem Kalender",
   "error.signin-timeout": "Es wurde nicht rechtzeitig ein Konto hinzugefügt",
   "missing": {

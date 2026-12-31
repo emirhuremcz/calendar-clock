@@ -2,7 +2,7 @@
 
 [English](../README.md) · [Hrvatski](README.hr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · Polski · [Čeština](README.cs.md) · [Русский](README.ru.md)
 
-Kalendarz z wtyczki Omarchy we własnym oknie, dla KDE, Sway, COSMIC i innych środowisk Wayland, które pozwalają programom umieszczać panele. **GNOME na to nie pozwala, więc tam nie może działać.** Kolory i czcionkę bierze z KDE, a jasny lub ciemny wygląd z pozostałych.
+Kalendarz z wtyczki Omarchy we własnym oknie, dla KDE, Sway, COSMIC i innych środowisk Wayland, które pozwalają programom umieszczać panele. **GNOME na to nie pozwala, więc tam nie może działać.** Kolory i czcionkę bierze z KDE, jasny lub ciemny wygląd i kolor akcentu z COSMIC, a jasny lub ciemny wygląd z pozostałych.
 
 ## Przed instalacją
 
@@ -33,8 +33,8 @@ Calendar Clock nigdy nie włącza jej za ciebie. Bitwarden jej nie zastępuje, s
 ### Fedora 44 lub nowsza
 
 ```bash
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock-2.0.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.0.0-1.noarch.rpm
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
+sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 Pakiet nie jest podpisany, więc `dnf` informuje, że pominął to sprawdzenie, a samo `rpm` może go odrzucić.
@@ -46,8 +46,8 @@ Debian 13 ma Quickshell, który rysuje okno, w backports. W nowszych wersjach po
 ```bash
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock_2.0.0-1_all.deb
-sudo apt install ./calendar-clock_2.0.0-1_all.deb
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
+sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Potem wyloguj się i zaloguj ponownie**, zanim dodasz konto. Razem z pakietem mogła przyjść nowa baza kluczy, która otwiera się przy logowaniu. Jeśli hasło nadal się nie zapisuje, wyloguj się i zaloguj jeszcze raz: za pierwszym razem baza jest dopiero tworzona.
@@ -56,7 +56,7 @@ Ten sam pakiet instaluje się w Ubuntu 26.10, ale okna tam nie wypróbowano. Sta
 
 ### Arch
 
-Zbuduj pakiet samodzielnie, jako własny użytkownik, dokładnie z commita wersji 2.0.0:
+Zbuduj pakiet samodzielnie, jako własny użytkownik, dokładnie z commita wersji 2.1.0:
 
 ```bash
 sudo pacman -S --needed base-devel git
@@ -64,7 +64,7 @@ git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
 git checkout --detach 9387cf45dec8b371a300edfb9ad0ff090a1f91ee
 arch/package .
-sudo pacman -U calendar-clock-2.0.0-1-any.pkg.tar.zst
+sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```
 
 Pakiet powstaje tylko z plików tego commita; do budowania nie pobiera się nic więcej. `rpm/package` i `deb/package` tworzą dwa pozostałe w ten sam sposób.

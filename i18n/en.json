@@ -144,6 +144,7 @@
   "onlineAccountsHint": "Choose Google, Microsoft 365, WebDAV or Nextcloud. For a private Microsoft account, turn on Use Organisation Account and enter consumers as the Tenant ID.",
   "error.accounts-missing": "Online Accounts is not installed",
   "error.no-keyring": "Not saved: no keyring is running, or it is locked",
+  "noKeyring": "No keyring is running, so no account can be added. Switch one on first; the guide tells how.",
   "error.signin-refused": "Sign in again in Online Accounts, with Calendar switched on",
   "error.signin-timeout": "No account was added in time",
   "kind.webdav": "WebDAV",

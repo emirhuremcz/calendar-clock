@@ -26,6 +26,7 @@ Column {
   signal signInRequested(string id)
   signal installRequested()
   property var missing: []
+  property bool keyringRuns: true
   // Address books for the guests; reading: they are being asked right now.
   property var books: []
   property bool reading: false
@@ -170,6 +171,15 @@ Column {
       font.pixelSize: Theme.bodySmall
     }
     Choice { id: installButton; text: view.texts.t("install"); onClicked: view.installRequested() }
+  }
+
+  Words {
+    visible: !view.keyringRuns
+    width: parent.width
+    wrapMode: Text.Wrap
+    text: view.texts.t("noKeyring")
+    color: Theme.urgent
+    font.pixelSize: Theme.bodySmall
   }
 
   component Setting: Row {

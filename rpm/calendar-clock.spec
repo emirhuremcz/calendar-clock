@@ -1,7 +1,7 @@
 # rpm/package builds this from what is committed.
 %global source_date_epoch_from_changelog 0
 Name:           calendar-clock
-Version:        2.0.0
+Version:        2.1.0
 Release:        1
 Summary:        Calendar for KDE, Sway and others: Google, Microsoft 365, Nextcloud and CalDAV
 License:        MIT

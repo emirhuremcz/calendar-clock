@@ -18,6 +18,8 @@ Column {
   spacing: Theme.space(4)
 
   Text {
+    leftPadding: Theme.space(8)
+    bottomPadding: Theme.space(8)
     visible: view.events.length === 0
     textFormat: Text.PlainText
     text: view.texts.t("noEvents")

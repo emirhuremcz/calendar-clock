@@ -2,7 +2,7 @@
 
 [English](../README.md) · [Hrvatski](README.hr.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · Русский
 
-Календарь из дополнения для Omarchy в отдельном окне, для KDE, Sway, COSMIC и других сред Wayland, которые позволяют программам размещать панели. **GNOME этого не позволяет, поэтому там он работать не может.** Цвета и шрифт берутся из KDE, светлый или тёмный вид — из остальных.
+Календарь из дополнения для Omarchy в отдельном окне, для KDE, Sway, COSMIC и других сред Wayland, которые позволяют программам размещать панели. **GNOME этого не позволяет, поэтому там он работать не может.** Цвета и шрифт берутся из KDE, светлый или тёмный вид и цвет акцента — из COSMIC, светлый или тёмный вид — из остальных.
 
 ## Перед установкой
 
@@ -33,8 +33,8 @@ Calendar Clock никогда не включает её за вас. Bitwarden 
 ### Fedora 44 или новее
 
 ```bash
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock-2.0.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.0.0-1.noarch.rpm
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
+sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 Пакет не подписан, поэтому `dnf` сообщает, что пропустил эту проверку, а сам `rpm` может его отклонить.
@@ -46,8 +46,8 @@ sudo dnf install ./calendar-clock-2.0.0-1.noarch.rpm
 ```bash
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
-curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.0.0/calendar-clock_2.0.0-1_all.deb
-sudo apt install ./calendar-clock_2.0.0-1_all.deb
+curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
+sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Затем выйдите из сеанса и войдите снова**, прежде чем добавлять учётную запись. Вместе с пакетом могла установиться новая связка ключей, которая открывается при входе. Если пароль всё ещё не сохраняется, выйдите и войдите ещё раз: в первый раз она только создаётся.
@@ -56,7 +56,7 @@ sudo apt install ./calendar-clock_2.0.0-1_all.deb
 
 ### Arch
 
-Соберите пакет сами, от своего пользователя, точно из коммита версии 2.0.0:
+Соберите пакет сами, от своего пользователя, точно из коммита версии 2.1.0:
 
 ```bash
 sudo pacman -S --needed base-devel git
@@ -64,7 +64,7 @@ git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
 git checkout --detach 9387cf45dec8b371a300edfb9ad0ff090a1f91ee
 arch/package .
-sudo pacman -U calendar-clock-2.0.0-1-any.pkg.tar.zst
+sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```
 
 Пакет создаётся только из файлов этого коммита; для сборки больше ничего не загружается. `rpm/package` и `deb/package` так же собирают два других.

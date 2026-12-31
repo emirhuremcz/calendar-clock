@@ -53,15 +53,15 @@ later() { date -d "+$1 days" +%F; }
 
 # As a person would: open, click a day in the middle of the month, type, save.
 calendar-clock show; sleep 2.5; shot 2-month
-click ${DAY:-$(day 17)} 1; shot 3-form
+click ${DAY:-$(day 17)} 0.8; shot 2b-day; is "a click on a day opens its events under the month" "$(window)" month; click ${ADD:-887 406} 1; shot 3-form
 under() { echo "5 890 -" >&7; sleep 0.2; grim -g "490,230 200x150" - | md5sum; }; plain=$(under); click 540 165 0.7; open=$(under); click 400 370 0.7; beside=$(under)
 click 540 165 0.7; again=$(under); click 650 165 0.7; time=$(under); click 400 370 0.7
 is "a click beside the small month or the times closes them, and only them" "$([[ $plain != "$open" ]] && echo opened) $([[ $beside == "$plain" ]] && echo closed) $([[ $again == "$open" ]] && echo again) $([[ $time != "$plain" && $(under) == "$plain" ]] && echo times) $(window)" "opened closed again times event"
 click 540 165 0.7; shot 3b-date; click $(small 18) 0.5; click 650 165 0.7; shot 3c-time; click 660 300 0.5; click 650 209 0.7; shot 3d-end; click 660 340 0.5; shot 3e-picked; click 640 84 0.4
 type "Dentist"; click ${SAVE:-876 538} 1.5; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; is "on the day and at the time picked" "$(grep -rhE "^DT(START|END)" ~/dav --include="*.ics" | grep -oE "$month[0-9T]+" | paste -sd " ")" "${month}18T090000 ${month}18T103000"; shot 4-saved
-click ${PICKED:-$(day 18)} 1; shot 5-day; click ${EVENT:-640 92} 1.2; click 700 84 0.3; type -M ctrl -k a -m ctrl "Moved"; type -M ctrl -k Return -m ctrl; sleep 1.2; shot 5b-changed; until_there "SUMMARY:Moved" 1 "a change reaches the server"
+click ${PICKED:-$(day 18)} 1; shot 5-day; click ${EVENT:-640 447} 1.2; click 700 84 0.3; type -M ctrl -k a -m ctrl "Moved"; type -M ctrl -k Return -m ctrl; sleep 1.2; shot 5b-changed; until_there "SUMMARY:Moved" 1 "a change reaches the server"
 calendar-clock agenda; sleep 1; shot 6-agenda
-is "agenda" "$(window)" agenda; type -k Escape; is "escape goes back" "$(window)" month; type -k Escape; is "and then closes it" "$(window)" closed
+is "agenda" "$(window)" agenda; type -k Escape; is "escape goes back" "$(window)" month; type -k Escape; type -k Escape; is "and then closes the day and the window" "$(window)" closed
 calendar-clock show; sleep 1; click ${GEAR:-887 41} 1.5; shot 7-calendars; click 60 700 0.6; is "a click beside it closes it" "$(window)" closed
 # Deleted elsewhere: gone here after a sync.
 (cd $app; id=$(jq -r '.calendars[0].id' ~/.config/calendar-clock/calendars.json); echo '{"title":"Stays","start":"'$(later 20)'T10:00","end":"'$(later 20)'T11:00"}' | python3 -B edit.py create $id >/dev/null; python3 -B sync.py >/dev/null; f=$(grep -rl SUMMARY:Moved ~/dav --include='*.ics' | head -1); curl -s -u ana:x -X DELETE "https://localhost:5232/ana/work/${f##*/}" -o /dev/null
@@ -81,6 +81,19 @@ uid=$(calendar-clock add "From a script" --start $(later 21)T10:00 --json | jq -
 is "changes it there" "$(calendar-clock edit work "$uid" --title "Changed by a script" --start 12:00 --json | jq .sent) $(server "SUMMARY:Changed by a script")" "true 1"
 is "lists it" "$(calendar-clock list $(later 21) | tail -1)" "  12:00-13:00  Changed by a script  [Work]"
 is "and deletes it" "$(calendar-clock delete work "$uid" --json | jq .sent) $(server "SUMMARY:Changed by a script")" "true 0"
+
+# A day with more than fits: the wheel turns its list and never the month above.
+for i in {1..8}; do calendar-clock add "Number $i" --start "$(date +%Y-%m)-19T$((i + 8)):00" --no-sync >/dev/null; done
+calendar-clock show; sleep 1; click $(day 19) 1; part() { grim -g "$1" - | md5sum; }; wheel() { echo "640 560 wheel" >&7; sleep 0.8; }
+echo "640 560 -" >&7; sleep 0.4; shot 9-many; month1=$(part "370,20 530x340") first=$(part "370,430 500x250"); wheel; shot 9-turned; second=$(part "370,430 500x250"); wheel; wheel
+is "the wheel turns the day's list, not the month" "$([[ $first != "$second" ]] && echo turned) $([[ $month1 == "$(part "370,20 530x340")" ]] && echo same)" "turned same"
+type -k Escape; low=$(part "370,430 500x250"); is "escape closes the day first" "$(window) $([[ $low != "$second" ]] && echo gone)" "month gone"
+# Only some desktops name their accent, COSMIC for one; Sway does not, so its answer is played here.
+mkdir -p ~/fake; printf '#!/bin/bash\n[[ $* == *accent-color* ]] && exec cat ~/accent\nexec /usr/bin/busctl "$@"\n' >~/fake/busctl; chmod +x ~/fake/busctl
+accent() { echo "$1" >~/accent; calendar-clock stop; sleep 0.5; PATH=~/fake:$PATH calendar-clock show; sleep 2; echo "5 890 -" >&7; sleep 0.4; part "370,130 530x250"; }
+plain=$(accent nothing); green=$(accent '{"type":"v","data":[{"type":"v","data":{"type":"(ddd)","data":[0.2,0.8,0.3]}}]}'); shot 9-green
+is "the desktop's accent is ours too" "$([[ $plain != "$green" ]] && echo differs) $([[ $(accent '{"type":"v","data":[{"type":"(ddd)","data":[2,0,0]}]}') == "$plain" ]] && echo sane)" "differs sane"
+calendar-clock hide; sleep 0.3
 
 calendar-clock show; sleep 1; click 887 41 1; click 390 207 0.8; click 400 207 1; is "it makes room for the accounts window" "$(window)" closed; shot 7b-online; pkill gnome-online; sleep 0.5; makoctl dismiss -a
 is "a reminder is a notification" "$(cd $app; python3 -B -c "import system; system.notify('Hello <b>', 'x', stays=True)"; sleep 0.5; notes | head -1)" "Hello <b>"

@@ -145,6 +145,7 @@
   "onlineAccountsHint": "Vyberte Google, Microsoft 365, WebDAV nebo Nextcloud. U soukromého účtu Microsoft zapněte účet organizace (Use Organisation Account) a jako Tenant ID zadejte consumers.",
   "error.accounts-missing": "Účty online nejsou nainstalovány",
   "error.no-keyring": "Neuloženo: klíčenka neběží nebo je zamčená",
+  "noKeyring": "Neběží žádná klíčenka, takže nelze přidat žádný účet. Nejdřív ji zapněte; návod říká jak.",
   "error.signin-refused": "Přihlaste se znovu v Účtech online se zapnutým kalendářem",
   "error.signin-timeout": "Žádný účet nebyl včas přidán",
   "missing": {

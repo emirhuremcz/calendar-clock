@@ -32,7 +32,7 @@ Window {
     Row {
       x: 20; y: 20; spacing: 40
       Repeater {
-        model: [{ openKind: "account", openId: "example.com", adding: "choose", missing: ["vdirsyncer"], removed: [{ service: "google", user: "old@example.com" }] }, { openKind: "calendar", openId: "w", asking: "color", adding: "ics" }]
+        model: [{ openKind: "account", openId: "example.com", adding: "choose", missing: ["vdirsyncer"], keyringRuns: false, removed: [{ service: "google", user: "old@example.com" }] }, { openKind: "calendar", openId: "w", asking: "color", adding: "ics" }]
         App.CalendarsView {
           id: calendars
           required property var modelData
@@ -44,7 +44,7 @@ Window {
       Column {
         spacing: 30
         App.EventForm { id: form; width: 420; texts: words; calendars: window.list.slice(0, 2); allCalendars: window.list; people: [{ name: "Ana Marić", email: "ana@example.com" }, { name: "Petr", email: "petr@example.com" }]; foreground: window.ink; fontFamily: "monospace" }
-        App.DayView { width: 420; texts: words; events: window.day; calendars: window.colors; dayKey: "2026-12-24"; foreground: window.ink; fontFamily: "monospace" }
+        App.DayList { id: days; width: 420; texts: words; events: window.day.concat(window.day, window.day); calendars: window.colors; dayKey: "2026-12-24"; dateLocale: Qt.locale("en_GB"); foreground: window.ink; fontFamily: "monospace"; Rectangle { width: 20; height: 20; color: window.ink } }
       }
       App.AgendaView { id: agenda; width: 380; texts: words; eventsByDay: Events.byDay(window.day); calendars: window.colors; todayKey: "2026-12-24"; dateLocale: Qt.locale("en_GB"); foreground: window.ink; fontFamily: "monospace" }
     }

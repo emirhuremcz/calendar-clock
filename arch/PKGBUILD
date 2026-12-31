@@ -1,6 +1,6 @@
 # Maintainer: emirhuremcz <259421230+emirhuremcz@users.noreply.github.com>
 pkgname=calendar-clock
-pkgver=2.0.0
+pkgver=2.1.0
 pkgrel=1
 pkgdesc="Calendar for KDE, Sway and others: Google, Microsoft 365, Nextcloud and CalDAV, both ways, with reminders and guests"
 arch=(any)

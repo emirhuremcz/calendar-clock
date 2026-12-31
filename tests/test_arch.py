@@ -72,6 +72,14 @@ class Arch(unittest.TestCase):
             (mine / "plugins_center").write_text("None"); self.assertEqual((run("on"), run("off"), run("x")), (1, 0, 2)); (mine / "plugins_wings").write_text(f'Some(([], ["{own}", "b"]))')
             self.assertEqual((run("on"), (mine / "plugins_wings").read_text(), (mine / "plugins_center").read_text()), (0, f'Some(([], ["{ours}", "b"]))', "None"))
 
+    def test_whether_a_keyring_runs(self):
+        sys.path.insert(0, str(CODE)); import json, packages
+        def says(*names): return mock.patch.object(packages.subprocess, "run", side_effect=[mock.Mock(stdout=json.dumps({"data": [n]})) for n in names])
+        with says(["a"], ["b"]): self.assertFalse(packages.keyring())
+        with says(["org.freedesktop.secrets"]): self.assertTrue(packages.keyring())
+        with says(["a"], ["org.freedesktop.secrets"]): self.assertTrue(packages.keyring())
+        with mock.patch.object(packages.subprocess, "run", side_effect=OSError): self.assertTrue(packages.keyring())
+
     def test_language(self):
         for env, code in (({"LANG": "hr_HR.UTF-8"}, "hr-HR"), ({"LANG": "pt_BR.UTF-8", "LC_ALL": "de_DE"}, "de-DE"), ({"LANGUAGE": "fr:en", "LANG": "en_US"}, "fr"), ({"LANG": "C"}, "en"), ({}, "en")):
             with mock.patch.dict(os.environ, env, clear=True): self.assertEqual(system.language(), code)

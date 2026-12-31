@@ -755,7 +755,7 @@ Panel {
                         }
                       }
 
-                      HoverHandler { id: dayHover; cursorShape: Qt.PointingHandCursor }
+                      HoverHandler { id: dayHover; cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) dayMenu.passed(dayCell.modelData.key) }
                       TapHandler { onTapped: cal.pickDay(dayCell.modelData.key) }
                       TapHandler { enabled: cal.writableCalendars.length > 0; acceptedButtons: Qt.RightButton; onTapped: function(point) { dayMenu.openAt(dayCell, point.position, dayCell.modelData.key) } }
 

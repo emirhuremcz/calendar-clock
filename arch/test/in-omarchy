@@ -22,7 +22,8 @@ bar open; sleep 2.5; is "opens from the bar" "$(bar state)" open; shot 1-month
 click $(day 17); shot 2-day; click 892 463 1.2; shot 3-form; type "Dentist"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; shot 4-saved
 click 640 505 1.5; shot 5-event; click 700 100 0.4; type -M ctrl -k a -m ctrl "Moved"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Moved" 1 "a change reaches the server"
 echo "$(day 20) right" >&7; sleep 0.8; shot 5b-menu; type -k Escape; is "escape closes only the menu" "$(bar state)" open
-echo "$(day 20) right" >&7; sleep 0.8; set -- $(day 20); click $(($1 + 40)) $(($2 + 18)) 1.2; type "Bakery"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Bakery" 1 "the right button adds an event"
+echo "$(day 20) right" >&7; sleep 0.8; echo "$(day 9) -" >&7; sleep 0.6; shot 5c-gone; type -k Escape; type -k Escape; is "it goes when the mouse is on another day" "$(bar state)" closed; bar open; sleep 1.5
+echo "$(day 20) right" >&7; sleep 0.8; set -- $(day 20); echo "$(($1 + 30)) $(($2 + 25)) -" >&7; sleep 0.6; shot 5d-stays; click $(($1 + 40)) $(($2 + 18)) 1.2; type "Bakery"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Bakery" 1 "the right button adds an event"
 is "on that day" "$(cat "$(grep -rl "SUMMARY:Bakery" ~/dav --include="*.ics" --exclude-dir=.Radicale.cache | head -1)" | grep -oE "^DTSTART.*$(date +%Y%m)20T" | wc -l)" 1
 click 869 58; shot 6-agenda; type -k Escape; click 891 58 1.5; shot 7-calendars; type -k Escape; is "escape goes back from a page" "$(bar state)" open
 type -k Escape; is "then closes the day" "$(bar state)" open; type -k Escape; is "and then the window" "$(bar state)" closed

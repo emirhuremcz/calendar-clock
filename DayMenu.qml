@@ -22,6 +22,11 @@ Controls.Popup {
     open()
   }
 
+  // The mouse is on a day: another one than this menu's closes it. A moment later, since the
+  // menu lies over other days and may only be on its way to be hovered itself.
+  function passed(day) { if (visible && day !== dayKey) leaving.restart() }
+  property Timer leaving: Timer { interval: 120; onTriggered: if (!over.hovered) menu.close() }
+
   // Only once it is gone: closing gives the keyboard back, which the new form then takes.
   onClosed: {
     var add = picked
@@ -34,7 +39,7 @@ Controls.Popup {
   padding: Theme.space(4)
   focus: true
   closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutside
-  background: Rectangle { radius: Theme.cornerRadius; color: Theme.background; border.width: 1; border.color: Qt.alpha(menu.foreground, 0.3) }
+  background: Rectangle { radius: Theme.cornerRadius; color: Theme.background; border.width: 1; border.color: Qt.alpha(menu.foreground, 0.3); HoverHandler { id: over } }
   contentItem: Button {
     text: menu.texts.t("new")
     foreground: menu.foreground

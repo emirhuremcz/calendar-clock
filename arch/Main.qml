@@ -185,7 +185,7 @@ FocusScope {
               Rectangle { required property var modelData; width: Theme.space(5); height: width; radius: width / 2; color: modelData }
             }
           }
-          HoverHandler { id: over; enabled: cell.isDay; cursorShape: Qt.PointingHandCursor }
+          HoverHandler { id: over; enabled: cell.isDay; cursorShape: Qt.PointingHandCursor; onHoveredChanged: if (hovered) dayMenu.passed(cell.modelData.key) }
           TapHandler { enabled: cell.isDay; onTapped: cal.pickDay(cell.modelData.key) }
           TapHandler { enabled: cell.isDay && cal.writableCalendars.length > 0; acceptedButtons: Qt.RightButton; onTapped: function(point) { dayMenu.openAt(cell, point.position, cell.modelData.key) } }
           EventsToolTip {

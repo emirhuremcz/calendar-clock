@@ -97,7 +97,8 @@ plain=$(accent nothing); green=$(accent '{"type":"v","data":[{"type":"v","data":
 is "the desktop's accent is ours too" "$([[ $plain != "$green" ]] && echo differs) $([[ $(accent '{"type":"v","data":[{"type":"(ddd)","data":[2,0,0]}]}') == "$plain" ]] && echo sane)" "differs sane"
 calendar-clock hide; sleep 0.3; calendar-clock show; sleep 1
 echo "$(day 20) right" >&7; sleep 0.8; shot 9-menu; type -k Escape; is "escape closes only the menu" "$(window)" month
-echo "$(day 20) right" >&7; sleep 0.8; set -- $(day 20); click $(($1 + 40)) $(($2 + 18)) 1.2; type "Bakery"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Bakery" 1 "the right button adds an event"
+echo "$(day 20) right" >&7; sleep 0.8; echo "$(day 9) -" >&7; sleep 0.6; type -k Escape; is "it goes when the mouse is on another day" "$(window)" closed; calendar-clock show; sleep 1
+echo "$(day 20) right" >&7; sleep 0.8; set -- $(day 20); echo "$(($1 + 30)) $(($2 + 28)) -" >&7; sleep 0.6; click $(($1 + 40)) $(($2 + 18)) 1.2; type "Bakery"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Bakery" 1 "the right button adds an event"
 is "on that day" "$(cat "$(grep -rl "SUMMARY:Bakery" ~/dav --include="*.ics" --exclude-dir=.Radicale.cache | head -1)" | grep -oE "^DTSTART.*$(date +%Y%m)20T" | wc -l)" 1
 calendar-clock hide; sleep 0.3
 

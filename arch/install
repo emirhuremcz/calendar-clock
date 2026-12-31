@@ -1,9 +1,9 @@
 #!/bin/bash
 # install FOLDER: put everything a package holds into FOLDER, where a system would have it. All recipes use this.
 set -euo pipefail
-umask 022; share=${1:?a folder is needed}/usr/share; cd "$(dirname "$0")/.."
+umask 022; root=$(realpath -m "${1:?a folder is needed}"); share=$root/usr/share; cd "$(dirname "$0")/.."
 arch/build "$share/calendar-clock"
-install -Dm755 arch/calendar-clock -t "$1/usr/bin"
+install -Dm755 arch/calendar-clock -t "$root/usr/bin"
 install -Dm644 arch/calendar-clock.desktop arch/cosmic/io.github.emirhuremcz.CalendarClock.desktop -t "$share/applications"
 widget=$share/plasma/plasmoids/io.github.emirhuremcz.calendar-clock
 install -Dm644 arch/plasmoid/metadata.json -t "$widget"

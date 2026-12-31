@@ -62,7 +62,7 @@ Bauen Sie das Paket selbst, als Ihr eigener Benutzer, aus genau dem Commit der V
 sudo pacman -S --needed base-devel git
 git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
-git checkout --detach e6ff9b9f6e7d19e2ac7cd105cb16b93fc83081a4
+git checkout --detach c2d67f13bcde01086e7ec60f1b4ac31e5c0cd776
 arch/package .
 sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```
@@ -133,6 +133,14 @@ Bleibt das Fenster von Online Accounts nach der Anmeldung offen, schließen Sie 
 | `theme` | Ihr eigenes Aussehen, beliebige aus `background`, `foreground`, `accent`, `urgent`, `dark`, `font`, `fontSize`, `radius` und `animations`, zum Beispiel `{"dark": true, "accent": "#d79921"}` |
 
 Datum und Uhrzeit folgen `LC_TIME`.
+
+## Aktualisieren
+
+Installieren Sie das neuere Paket auf dieselbe Weise. Bis zur nächsten Anmeldung läuft noch die alte Version, oder bis zu:
+
+```bash
+calendar-clock stop; calendar-clock start
+```
 
 ## Entfernen
 

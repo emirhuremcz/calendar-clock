@@ -1,0 +1,27 @@
+#!/bin/bash
+# Runs inside the container as ana, for "omarchy".
+set -u; cd ~; export XDG_RUNTIME_DIR=/tmp/run-ana LANG=en_US.UTF-8 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 QT_QUICK_BACKEND=software XDG_CURRENT_DESKTOP=sway QT_QPA_PLATFORM=wayland OMARCHY_PATH=/omarchy
+ok() { echo "ok    $*"; }; bad() { echo "WRONG $*"; echo 1 >>/tmp/bad; }; is() { [[ $2 == "$3" ]] && ok "$1" || bad "$1: $2, not $3"; }
+mkdir -m 700 -p $XDG_RUNTIME_DIR ~/.local/state/omarchy/current ~/bar ~/dav; cp -r /look ~/.local/state/omarchy/current/theme
+printf 'output HEADLESS-1 mode 1280x900\n' >sway.conf; sway -c ~/sway.conf >/dev/null 2>&1 & for i in {1..50}; do WAYLAND_DISPLAY=$(cd $XDG_RUNTIME_DIR; ls wayland-? 2>/dev/null | head -1); [[ -n $WAYLAND_DISPLAY ]] && break; sleep 0.1; done; export WAYLAND_DISPLAY
+dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_RUNTIME_DIR; echo -n x | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1
+mkfifo /tmp/mouse; python3 /src/arch/test/mouse.py </tmp/mouse >/dev/null & exec 7>/tmp/mouse
+click() { echo "$1 $2" >&7; sleep "${3:-0.8}"; }; type() { wtype -k Shift_L -s 120 -d 25 "$@"; sleep 0.5; }; shot() { grim /out/$1.png; }
+printf '[server]\nhosts = localhost:5232\nssl = True\ncertificate = /srv/cert.pem\nkey = /srv/key.pem\n[auth]\ntype = none\n[storage]\nfilesystem_folder = %s/dav\n' "$HOME" >radicale.conf
+python3 -m radicale --config ~/radicale.conf >/dev/null 2>&1 & for i in {1..50}; do curl -s https://localhost:5232/ >/dev/null && break; sleep 0.1; done
+curl -s -u ana:x -X MKCALENDAR https://localhost:5232/ana/work/ -o /dev/null --data '<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop><d:displayname>Work</d:displayname></d:prop></d:set></c:mkcalendar>'
+(cd /src; python3 -B -c "
+import accounts; accounts.tidy_url = lambda u: u
+accounts.add_server('https://localhost:5232/ana/', 'ana', 'x')"; python3 -B sync.py >/dev/null)
+server() { grep -rh "$1" ~/dav --include='*.ics' --exclude-dir=.Radicale.cache | wc -l; }; until_there() { for i in {1..40}; do [[ $(server "$1") == "$2" ]] && break; sleep 0.25; done; is "$3" "$(server "$1")" "$2"; }
+for file in /omarchy/shell/*; do [[ ${file##*/} == shell.qml ]] || ln -s "$file" ~/bar/; done; cp -r /src ~/bar/app; cp /src/arch/test/omarchy.qml ~/bar/shell.qml
+quickshell -p ~/bar --no-color >/out/log 2>&1 & bar() { quickshell -p ~/bar ipc call test "$1" 2>/dev/null | tail -1; }; for i in {1..60}; do [[ $(bar state) == closed ]] && break; sleep 0.2; done
+lead=$(date -d "$(date +%Y-%m-01)" +%w); day() { local n=$((lead + $1 - 1)); echo "$((502 + n % 7 * 54)) $((200 + n / 7 * 37))"; }
+
+bar open; sleep 2.5; is "opens from the bar" "$(bar state)" open; shot 1-month
+click $(day 17); shot 2-day; click 892 463 1.2; shot 3-form; type "Dentist"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Dentist" 1 "a new event reaches the server"; shot 4-saved
+click 640 505 1.5; shot 5-event; click 700 100 0.4; type -M ctrl -k a -m ctrl "Moved"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Moved" 1 "a change reaches the server"
+click 869 58; shot 6-agenda; type -k Escape; click 891 58 1.5; shot 7-calendars; type -k Escape; is "escape goes back from a page" "$(bar state)" open
+type -k Escape; is "then closes the day" "$(bar state)" open; type -k Escape; is "and then the window" "$(bar state)" closed
+wrong=$(grep -E "@app/.*(Error|Unable|undefined)|@shell.*(Error|Unable)" /out/log | sort | uniq -c); [[ -z $wrong ]] && ok "no complaints" || bad "complaints: $wrong"
+[[ ! -s /tmp/bad ]]

@@ -68,7 +68,7 @@ Build the package yourself, as your own user, from the exact commit of version 2
 sudo pacman -S --needed base-devel git
 git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
-git checkout --detach e6ff9b9f6e7d19e2ac7cd105cb16b93fc83081a4
+git checkout --detach c2d67f13bcde01086e7ec60f1b4ac31e5c0cd776
 arch/package .
 sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```
@@ -145,6 +145,14 @@ If the Online Accounts window stays open after you signed in, close it; the cale
 | `theme` | your own look, any of `background`, `foreground`, `accent`, `urgent`, `dark`, `font`, `fontSize`, `radius` and `animations`, such as `{"dark": true, "accent": "#d79921"}` |
 
 Dates and times follow `LC_TIME`.
+
+## Update
+
+Install the newer package the same way. What runs stays the old one until you sign in again, or until:
+
+```bash
+calendar-clock stop; calendar-clock start
+```
 
 ## Remove
 

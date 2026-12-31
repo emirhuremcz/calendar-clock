@@ -31,6 +31,8 @@ is "a shortcut finds the one that runs" "$(QT_QPA_PLATFORM="wayland;xcb" calenda
 # COSMIC's panel gives the clock in it a connection of its own, which is of no use to the calendar that a click starts.
 is "a click in COSMIC's panel starts it" "$(WAYLAND_SOCKET=99 calendar-clock toggle; sleep 0.5; window)" month; calendar-clock hide
 [[ ${1:-} == look ]] && { swaymsg -t get_outputs | jq -c '.[0]|{r:.rect,l:[.layer_shell_surfaces[]?|{namespace,layer,extent}]}';  quickshell -p $app log 2>&1 | tail -8; calendar-clock stop; exit; }
+printf '<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>' >~/bare.conf
+is "knows whether a keyring runs" "$(cd $app; python3 -B packages.py | jq .keyring) $(cd $app; dbus-run-session --config-file=$HOME/bare.conf -- python3 -B packages.py | jq .keyring)" "true false"
 is "without a keyring it says so" "$(cd $app; DBUS_SESSION_BUS_ADDRESS=unix:path=/nowhere python3 -B -c "
 import accounts; accounts.tidy_url = lambda u: u
 try: accounts.add_server('https://localhost:5232/ana/', 'ana', 'x')

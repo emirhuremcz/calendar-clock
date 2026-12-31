@@ -129,6 +129,10 @@ class Online(unittest.TestCase):
             self.assertEqual((accounts.pick_up(), accounts.pick_up(), asked, said), ([], [], ["kriva"], ["Calendar sign-in failed"]))
             self.assertEqual(store.load_online()["refused"], [{"service": "webdav d.cz", "user": "ja", "status": "password"}])
             self.assertNotIn("kriva", (store.STATE / "online.json").read_text())
+            # No keyring to remember in: asked again, but said no more.
+            n = len(asked)
+            with mock.patch.object(accounts, "tried", lambda key, value=None: ""): self.assertEqual((accounts.pick_up(), accounts.pick_up(), len(asked) - n, len(said)), ([], [], 2, 1))
+            del asked[n:]
             self.token = ["no-answer"]; accounts.pick_up(); accounts.pick_up(); self.assertEqual(len(asked), 3)  # offline: asked again
             self.token = ["prava"]; self.assertEqual(len(accounts.pick_up()), 1); self.assertEqual(store.load_online()["refused"], [])
             self.assertEqual((accounts.pick_up(), len(asked)), ([], 4))

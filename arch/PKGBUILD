@@ -7,7 +7,7 @@ arch=(any)
 url="https://github.com/emirhuremcz/calendar-clock"
 license=(MIT)
 depends=(bash gnome-online-accounts-gtk libnotify libsecret procps-ng python python-dateutil python-requests
-         qt6-declarative quickshell systemd vdirsyncer)
+         qt6-declarative quickshell systemd vdirsyncer xdg-utils)
 optdepends=('plasma-workspace: the clock for the panel in KDE'
             'gnome-keyring: keeps the sign-ins where KDE does not'
             'mako: shows the reminders in Sway'

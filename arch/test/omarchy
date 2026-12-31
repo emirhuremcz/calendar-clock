@@ -1,0 +1,11 @@
+#!/bin/bash
+# omarchy: Omarchy's own window, Panel.qml, in a container with Sway: opened from the bar widget and used with real clicks.
+# Needs podman and Omarchy on this machine; its running bar, calendars and theme are not touched. Pictures go to OUT.
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd); src=$(cd "$here/../.." && pwd); shell=${OMARCHY_PATH:-/usr/share/omarchy}; out=${OUT:-$(mktemp -d)}; mkdir -p "$out"; chmod 777 "$out"
+[[ -d $shell/shell ]] || { echo "no Omarchy here" >&2; exit 2; }
+theme=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/theme; look=$(mktemp -d); trap 'rm -rf "$look"' EXIT; cp -L "$theme"/{colors,shell}.toml "$look/" 2>/dev/null; chmod -R a+rX "$look"
+podman build -q -t calendar-clock-arch -f "$here/Containerfile" "$here" >/dev/null || exit 1
+podman run --rm --network none -v "$src:/src:ro" -v "$shell:/omarchy:ro" -v "$look:/look:ro" -v "$out:/out" calendar-clock-arch bash -c '
+  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /srv/key.pem -out /srv/cert.pem 2>/dev/null
+  chmod 644 /srv/key.pem; trust anchor /srv/cert.pem; exec timeout 100 su ana -c "dbus-run-session -- bash /src/arch/test/in-omarchy" 2>/out/noise.log'

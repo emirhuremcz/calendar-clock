@@ -1,6 +1,4 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -35,13 +33,12 @@ Panel {
 
   // ---- Today. The wall clock keeps this honest across midnight so the
   //      highlight rolls over without the panel being reopened.
-  property date today: new Date()
-  readonly property string todayKey: Model.keyForDate(today)
+  readonly property date today: cal.today
 
   // The month on screen. Stepping moves this and nothing else: the grid is
   // a read-out, not a picker, so there is no per-day cursor to keep in sync.
-  property int viewYear: today.getFullYear()
-  property int viewMonth: today.getMonth()
+  readonly property int viewYear: cal.viewYear
+  readonly property int viewMonth: cal.viewMonth
   // A wheel notch steps one month, and a touchpad adds up its smaller deltas
   // until they make a notch's worth.
   property real wheelAccumulator: 0
@@ -83,288 +80,23 @@ Panel {
     .arg(viewDate.toLocaleDateString(labelLocale, "yyyy"))
   readonly property string nextWeekStartLabel: labelLocale.dayName(Model.toggledWeekStart(weekStart), Locale.LongFormat)
   readonly property var weekdays: Model.weekdayOrder(weekStart)
-  readonly property var weeks: Model.monthGrid(viewYear, viewMonth, weekStart, todayKey)
 
 
-  // ---- Events. events.py reads them for the six weeks on screen and a
-  //      month to either side, so a step shows its dots at once.
-  property var eventsByDay: ({})
-  property var calendars: ({})
-  property bool eventsFailed: false
-  property string wantedRange: ""
-  property string loadingRange: ""
-  property bool eventsStale: false
-  property var allCalendars: []
-  property var refusedAccounts: []
-  property var removedAccounts: []
-  readonly property var writableCalendars: allCalendars.filter(function(entry) { return entry.canWrite })
-  // The worst thing to say about the calendars, or nothing.
-  readonly property string trouble: {
-    if (eventsFailed) return strings.t("unavailable")
-    var states = allCalendars.filter(function(entry) { return entry.enabled }).map(function(entry) { return entry.status })
-    var order = ["password", "server", "network"]
-    for (var i = 0; i < order.length; i++) {
-      var at = states.indexOf(order[i])
-      if (at >= 0) {
-        var name = allCalendars.filter(function(entry) { return entry.enabled && entry.status === order[i] })[0].name
-        return name + ": " + strings.t("status." + order[i])
-      }
-    }
-    return ""
+  // ---- The events and all that is done with them.
+  readonly property var eventsByDay: cal.eventsByDay  // BarWidget.qml looks here for whether all of it loaded
+
+  Calendar {
+    id: cal
+    opened: root.opened
+    texts: strings
+    weekStart: root.weekStart
+    onFocusWanted: Qt.callLater(function() { if (panel.loadedContent) panel.loadedContent.forceActiveFocus() })
+    onCloseWanted: root.close()
   }
 
   readonly property int agendaDays: [1, 7, 30].indexOf(Number(setting("agendaDays", 7))) >= 0 ? Number(setting("agendaDays", 7)) : 7
 
-  // What the panel shows: month, day, agenda, event or calendars.
-  property string view: "month"
-  property string viewDay: ""  // the day whose events are open under the month
-  property string backTo: "month"
-
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
-
-  function loadEvents() {
-    var before = Model.stepMonth(viewYear, viewMonth, -1)
-    var after = Model.stepMonth(viewYear, viewMonth, 1)
-    var first = Model.monthGrid(before.year, before.month, weekStart, "")[0].days[0].key
-    var last = Model.monthGrid(after.year, after.month, weekStart, "")[5].days[6].key
-    root.wantedRange = first + " " + last
-    if (!eventsProc.running) root.startLoading()
-  }
-
-  function startLoading() {
-    root.loadingRange = root.wantedRange
-    root.eventsStale = false
-    eventsProc.command = ["python3", "-B", root.script("events.py")].concat(root.loadingRange.split(" "))
-    eventsProc.running = true
-  }
-
-  function script(name) {
-    return decodeURIComponent(String(Qt.resolvedUrl(name)).replace(/^file:\/\//, ""))
-  }
-
-  // sync.py takes a lock and looks at its last try, so the bars of several
-  // screens asking at once still make one sync.
-  function syncCalendars(olderThan) {
-    if (syncProc.running) {
-      // A change made while a sync is under way needs one of its own after it.
-      if (olderThan === 0) root.syncAgain = true
-      return
-    }
-    root.syncAgain = false
-    syncProc.command = ["python3", "-B", root.script("sync.py"), "--if-older", String(olderThan)]
-    syncProc.running = true
-  }
-
-  function applyEvents(raw) {
-    var data = null
-    try { data = JSON.parse(raw) } catch (e) { data = null }
-    if (!data || data.error) {
-      root.eventsFailed = true
-      return
-    }
-    root.eventsFailed = false
-    root.calendars = data.calendars
-    root.eventsByDay = Events.byDay(data.events)
-    root.allCalendars = data.all
-    root.refusedAccounts = data.refused
-    root.removedAccounts = data.leftOut
-  }
-
-  function showMonth() {
-    root.view = "month"
-    root.focusPanel()
-  }
-
-  function focusPanel() {
-    Qt.callLater(function() { if (panel.loadedContent) panel.loadedContent.forceActiveFocus() })
-  }
-
-  function goBack() {
-    root.view = root.view === "event" ? root.backTo : "month"
-    root.focusPanel()
-  }
-
-  // It starts today, and the month around today brings the events of the next 30 days.
-  function showAgenda() {
-    root.goToToday()
-    root.view = "agenda"
-  }
-
-  // Its events open under the month; the same day again closes them.
-  function pickDay(day) { root.viewDay = root.viewDay === day ? "" : day }
-
-  function newEvent(day) {
-    root.backTo = root.view === "agenda" ? "agenda" : "month"
-    root.view = "event"
-    var now = new Date()
-    var hour = day === root.todayKey ? Math.min(23, now.getHours() + 1) : 9
-    panel.loadedContent.form.startNew(day, hour)
-    root.loadPeople()
-  }
-
-  function openEvent(event) {
-    if (helper.busy) return
-    var from = root.view
-    helper.run(["events.py", "show", event.calendar, event.uid], "", function(answer) {
-      if (!root.opened || root.view !== from) return
-      if (answer.error) { root.eventsStale = true; root.loadEvents(); return }
-      root.backTo = from
-      root.view = "event"
-      panel.loadedContent.form.startEdit(answer)
-      root.loadPeople()
-    })
-  }
-
-  // The change is in the local copy once edit.py answers, so it shows at once;
-  // sending it can take its time, or wait for a connection.
-  function changeEvent(args, fields) {
-    var form = panel.loadedContent.form
-    form.error = ""
-    helper.run(["edit.py"].concat(args), JSON.stringify(fields), function(answer) {
-      if (answer.error) { form.error = strings.t("error." + answer.error, "") !== "" ? answer.error : "failed"; return }
-      // Gone from the screen at once, so going back does not land on an empty day.
-      if (args[0] === "delete") root.eventsByDay = Events.withoutEvent(root.eventsByDay, args[1], args[2])
-      root.eventsStale = true
-      root.loadEvents()
-      root.syncCalendars(0)
-      root.goBack()
-    })
-  }
-
-  function join(url) {
-    Quickshell.execDetached(["xdg-open", url])
-    root.close()
-  }
-
-  function changeCalendars(args, line, onDone) {
-    helper.run(["accounts.py"].concat(args), line, function(answer) {
-      root.eventsStale = true
-      root.loadEvents()
-      onDone(answer)
-    })
-  }
-
-  Helper { id: helper }
-
-  // Apart from the other, since it waits for the accounts window for minutes.
-  Helper { id: onlineHelper }
-
-  // New accounts in Online Accounts come in by themselves. While another change is
-  // being made here it can wait for the next time.
-  function pickUpAccounts() {
-    if (helper.busy || onlineHelper.busy) return
-    pickUpHelper.run(["accounts.py", "pick-up"], "", function(answer) {
-      if (!answer.error && answer.calendars.length > 0) root.syncCalendars(0)
-      if (!root.opened) return
-      root.eventsStale = true
-      root.loadEvents()
-    })
-  }
-
-  Helper { id: pickUpHelper }
-
-  // The address book for the guests: at once what is kept, then what is new.
-  property var people: []
-  property var books: []
-
-  function keepPeople(answer) {
-    if (!answer.people) return
-    root.people = answer.people
-    root.books = answer.books
-  }
-
-  function loadPeople() {
-    contactsHelper.run(["contacts.py"], "", function(answer) {
-      root.keepPeople(answer)
-      contactsHelper.run(["contacts.py", "refresh"], "", root.keepPeople)
-    })
-  }
-
-  Helper { id: contactsHelper }
-
-  property var missingPackages: []
-  property bool keyringRuns: true
-
-  function checkPackages(command) {
-    packagesHelper.run(["packages.py"].concat(command === "" ? [] : [command]), "", function(answer) { root.missingPackages = answer.missing || []; root.keyringRuns = answer.keyring !== false })
-  }
-
-  Helper { id: packagesHelper }
-
-  // Notices when the terminal is done installing.
-  Timer {
-    interval: 5000
-    repeat: true
-    running: root.opened && root.view === "calendars" && (root.missingPackages.length > 0 || !root.keyringRuns)
-    onTriggered: root.checkPackages("")
-  }
-
-  onViewMonthChanged: { viewDay = ""; if (root.opened) Qt.callLater(root.loadEvents) }
-  onViewYearChanged: { viewDay = ""; if (root.opened) Qt.callLater(root.loadEvents) }
-
-  Process {
-    id: eventsProc
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root.applyEvents(text)
-    }
-    // Another month may have been asked for while this one was being read.
-    onExited: if (root.eventsStale || root.wantedRange !== root.loadingRange) Qt.callLater(root.startLoading)
-  }
-
-  Process {
-    id: syncProc
-    stdout: StdioCollector {}
-    onExited: {
-      if (root.syncAgain) Qt.callLater(function() { root.syncCalendars(0) })
-      root.checkReminders()
-      if (!root.opened) return
-      root.eventsStale = true
-      root.loadEvents()
-    }
-  }
-
-  // ---- Reminders. reminders.py sends what is due and names the next moment;
-  //      every sync asks again, so a new event's reminder is not missed.
-  property bool syncAgain: false
-
-  function checkReminders() {
-    if (remindersProc.running) return
-    remindersProc.command = ["python3", "-B", root.script("reminders.py")]
-    remindersProc.running = true
-  }
-
-  Process {
-    id: remindersProc
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        var next = 0
-        try { next = Number(JSON.parse(text).next) || 0 } catch (e) { next = 0 }
-        var wait = next * 1000 - Date.now()
-        // Further off than the next sync is not worth a timer.
-        reminderTimer.stop()
-        if (next > 0 && wait < 900000) {
-          reminderTimer.interval = Math.max(1000, wait + 500)
-          reminderTimer.start()
-        }
-      }
-    }
-  }
-
-  Timer {
-    id: reminderTimer
-    onTriggered: root.checkReminders()
-  }
-
-  // Every ten minutes; a little under, so the last try never looks too recent.
-  Timer {
-    interval: 600000
-    running: true
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: { root.pickUpAccounts(); root.syncCalendars(540) }
-  }
 
   // Guarded so the widget renders before the bar is injected (the bar-widget
   // contract instantiates it bare).
@@ -378,10 +110,7 @@ Panel {
   readonly property int gutterWidth: Style.space(14)
 
   function open() {
-    refresh()
-    root.loadEvents()
-    root.pickUpAccounts()
-    root.syncCalendars(60)
+    cal.start()
     root.controller.show()
   }
 
@@ -390,8 +119,7 @@ Panel {
     // waiting behind a closed popup for the next time it opens.
     if (root.editingLife) root.cancelEditingLife()
     root.controller.hide()
-    root.view = "month"
-    root.viewDay = ""
+    cal.rest()
   }
 
   function toggle() {
@@ -406,8 +134,8 @@ Panel {
   }
 
   function refresh() {
-    root.today = new Date()
-    root.goToToday()
+    cal.today = new Date()
+    cal.goToToday()
   }
 
   // The same catch-up for the calendar's own clock, which is how today moves
@@ -417,19 +145,8 @@ Panel {
     clock.resync()
   }
 
-  function goToToday() {
-    root.viewYear = today.getFullYear()
-    root.viewMonth = today.getMonth()
-  }
-
-  function moveMonth(delta) {
-    var next = Model.stepMonth(viewYear, viewMonth, delta)
-    root.viewYear = next.year
-    root.viewMonth = next.month
-  }
-
   function moveYear(delta) {
-    moveMonth(delta * 12)
+    cal.moveMonth(delta * 12)
   }
 
   // Applied locally first so the panel redraws on the click itself; the
@@ -521,12 +238,7 @@ Panel {
 
   WallClock {
     id: clock
-    onDateChanged: {
-      if (Model.keyForDate(clock.date) === String(root.todayKey)) return
-      var followToday = root.viewingCurrentMonth
-      root.today = clock.date
-      if (followToday) root.goToToday()
-    }
+    onDateChanged: cal.dayCame(clock.date)
   }
 
   KeyboardPanel {
@@ -546,25 +258,24 @@ Panel {
       id: keyCatcher
       property alias bornField: bornField
       property alias expectancyField: expectancyField
-      property alias form: eventForm
-      implicitHeight: root.view === "month" ? calendarColumn.implicitHeight : viewColumn.implicitHeight
+      implicitHeight: cal.view === "month" ? calendarColumn.implicitHeight : viewColumn.implicitHeight
       anchors.fill: parent
-      blocked: root.editingLife || root.view === "event" || calendarsView.typing
+      blocked: root.editingLife || pages.typing
       onMoveRequested: function(dx, dy) {
-        if (root.view !== "month") return
-        if (dx !== 0) root.moveMonth(dx)
+        if (cal.view !== "month") return
+        if (dx !== 0) cal.moveMonth(dx)
         if (dy !== 0) root.moveYear(dy)
       }
-      onActivateRequested: if (root.view === "month") root.goToToday()
-      onCloseRequested: { if (root.view !== "month") root.goBack(); else if (root.viewDay !== "") root.viewDay = ""; else root.close() }
+      onActivateRequested: if (cal.view === "month") cal.goToToday()
+      onCloseRequested: cal.leave()
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onTextKey: function(t) {
-        if (root.view !== "month") return
-        if (t === "[") root.moveMonth(-1)
-        else if (t === "]") root.moveMonth(1)
+        if (cal.view !== "month") return
+        if (t === "[") cal.moveMonth(-1)
+        else if (t === "]") cal.moveMonth(1)
         else if (t === "{") root.moveYear(-1)
         else if (t === "}") root.moveYear(1)
-        else if (t === "t" || t === "T") root.goToToday()
+        else if (t === "t" || t === "T") cal.goToToday()
         else if (t === "w" || t === "W") root.toggleWeekStart()
       }
 
@@ -583,7 +294,7 @@ Panel {
           // the screen allows, and a fixed seven-column grid would otherwise
           // lose its last days off the edge instead of scrolling.
           width: Math.max(calendarScroll.width, gridColumn.width)
-          visible: root.view === "month"
+          visible: cal.view === "month"
           spacing: Style.space(8)
 
           // ---- Hero: today, centered. Once the view has stepped back
@@ -601,7 +312,7 @@ Panel {
               tooltipText: strings.t("agenda")
               foreground: root.contentForeground
               fontFamily: root.contentFontFamily
-              onClicked: root.showAgenda()
+              onClicked: cal.showAgenda()
             }
             PanelActionButton {
               id: calendarsButton
@@ -609,9 +320,9 @@ Panel {
               anchors.top: parent.top
               iconText: "󰒓"
               tooltipText: strings.t("calendars")
-              foreground: root.trouble !== "" ? Commons.Color.urgent : root.contentForeground
+              foreground: cal.trouble !== "" ? Commons.Color.urgent : root.contentForeground
               fontFamily: root.contentFontFamily
-              onClicked: { calendarsView.reset(); root.view = "calendars"; root.checkPackages(""); root.loadPeople() }
+              onClicked: cal.showCalendars()
             }
 
             Row {
@@ -658,7 +369,7 @@ Panel {
               enabled: !root.viewingCurrentMonth
               hoverEnabled: enabled
               cursorShape: Qt.PointingHandCursor
-              onClicked: root.goToToday()
+              onClicked: cal.goToToday()
 
               PanelToolTip {
                 visible: heroMouse.containsMouse
@@ -876,7 +587,7 @@ Panel {
               onWheel: function(event) {
                 var wheel = Util.wheelSteps(root.wheelAccumulator, event.angleDelta.y)
                 root.wheelAccumulator = wheel.remainder
-                if (wheel.steps !== 0) root.moveMonth(-wheel.steps)
+                if (wheel.steps !== 0) cal.moveMonth(-wheel.steps)
               }
             }
 
@@ -958,7 +669,7 @@ Panel {
               }
 
               Repeater {
-                model: root.weeks
+                model: cal.weeks
 
                 Row {
                   required property var modelData
@@ -987,14 +698,14 @@ Panel {
                     Rectangle {
                       id: dayCell
                       required property var modelData
-                      readonly property var dayEvents: root.eventsByDay[modelData.key] || []
+                      readonly property var dayEvents: cal.eventsByDay[modelData.key] || []
 
                       width: root.cellWidth
                       height: root.cellHeight
                       radius: Style.cornerRadius
                       // Today is outlined, not filled: a lit-up block shouts
                       // over a grid this quiet.
-                      readonly property bool chosen: modelData.key === root.viewDay
+                      readonly property bool chosen: modelData.key === cal.viewDay
                       color: chosen ? Style.selectionFillFor(root.contentForeground, Commons.Color.accent) : dayHover.hovered
                         ? Style.hoverFillFor(root.contentForeground, Commons.Color.accent)
                         : "transparent"
@@ -1022,7 +733,7 @@ Panel {
                         opacity: dayCell.modelData.inMonth ? 1 : 0.45
 
                         Repeater {
-                          model: Events.dotColors(dayCell.dayEvents, root.calendars, 5)
+                          model: Events.dotColors(dayCell.dayEvents, cal.calendars, 5)
 
                           Rectangle {
                             required property var modelData
@@ -1035,12 +746,12 @@ Panel {
                       }
 
                       HoverHandler { id: dayHover; cursorShape: Qt.PointingHandCursor }
-                      TapHandler { onTapped: root.pickDay(dayCell.modelData.key) }
+                      TapHandler { onTapped: cal.pickDay(dayCell.modelData.key) }
 
                       EventsToolTip {
                         visible: dayHover.hovered && !dayCell.chosen && dayCell.dayEvents.length > 0
                         events: dayCell.dayEvents
-                        calendars: root.calendars
+                        calendars: cal.calendars
                         texts: strings
                         dayKey: dayCell.modelData.key
                         fontFamily: root.contentFontFamily
@@ -1069,10 +780,10 @@ Panel {
 
           // Said only when something is wrong; an empty month stays quiet.
           Text {
-            visible: root.trouble !== ""
+            visible: cal.trouble !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             textFormat: Text.PlainText
-            text: root.trouble
+            text: cal.trouble
             color: Commons.Color.urgent
             font.family: root.contentFontFamily
             font.pixelSize: Style.font.caption
@@ -1121,7 +832,7 @@ Panel {
                 tooltipText: Commons.I18n.t("clock.previousMonth")
                 foreground: root.contentForeground
                 fontFamily: root.contentFontFamily
-                onClicked: root.moveMonth(-1)
+                onClicked: cal.moveMonth(-1)
               }
 
               PanelActionButton {
@@ -1132,7 +843,7 @@ Panel {
                 tooltipText: Commons.I18n.t("clock.nextMonth")
                 foreground: root.contentForeground
                 fontFamily: root.contentFontFamily
-                onClicked: root.moveMonth(1)
+                onClicked: cal.moveMonth(1)
               }
             }
           }
@@ -1140,22 +851,22 @@ Panel {
           DayList {
             width: parent.width
             texts: strings
-            events: root.eventsByDay[root.viewDay] || []
-            calendars: root.calendars
-            dayKey: root.viewDay
+            events: cal.eventsByDay[cal.viewDay] || []
+            calendars: cal.calendars
+            dayKey: cal.viewDay
             dateLocale: root.labelLocale
             foreground: root.contentForeground
             fontFamily: root.contentFontFamily
-            onPicked: function(event) { root.openEvent(event) }
-            onJoined: function(url) { root.join(url) }
+            onPicked: function(event) { cal.openEvent(event) }
+            onJoined: function(url) { cal.join(url) }
 
             PanelActionButton {
-              visible: root.writableCalendars.length > 0
+              visible: cal.writableCalendars.length > 0
               iconText: "󰐕"
               tooltipText: strings.t("new")
               foreground: root.contentForeground
               fontFamily: root.contentFontFamily
-              onClicked: root.newEvent(root.viewDay)
+              onClicked: cal.newEvent(cal.viewDay)
             }
           }
         }
@@ -1163,7 +874,7 @@ Panel {
         // ---- Everything but the month.
         Column {
           id: viewColumn
-          visible: root.view !== "month"
+          visible: cal.view !== "month"
           width: calendarScroll.width
           spacing: Style.space(14)
 
@@ -1179,7 +890,7 @@ Panel {
               tooltipText: strings.t("back")
               foreground: root.contentForeground
               fontFamily: root.contentFontFamily
-              onClicked: root.goBack()
+              onClicked: cal.goBack()
             }
 
             Text {
@@ -1190,11 +901,7 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
               textFormat: Text.PlainText
               elide: Text.ElideRight
-              text: {
-                if (root.view === "calendars") return strings.t("calendars")
-                if (root.view === "agenda") return strings.t("agenda")
-                return root.view === "event" ? strings.t(!eventForm.existing ? "new" : eventForm.locked ? "details" : "edit") : ""
-              }
+              text: pages.title
               color: root.contentForeground
               font.family: root.contentFontFamily
               font.pixelSize: Style.font.subtitle
@@ -1205,158 +912,25 @@ Panel {
               id: addButton
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              visible: root.view === "agenda" && root.writableCalendars.length > 0
+              visible: cal.view === "agenda" && cal.writableCalendars.length > 0
               iconText: "󰐕"
               tooltipText: strings.t("new")
               foreground: root.contentForeground
               fontFamily: root.contentFontFamily
-              onClicked: root.newEvent(root.todayKey)
+              onClicked: cal.newEvent(cal.todayKey)
             }
           }
 
-          AgendaView {
-            visible: root.view === "agenda"
+          Pages {
+            id: pages
             width: parent.width
+            core: cal
             texts: strings
-            eventsByDay: root.eventsByDay
-            calendars: root.calendars
-            todayKey: root.todayKey
-            days: root.agendaDays
             dateLocale: root.labelLocale
+            agendaDays: root.agendaDays
             foreground: root.contentForeground
             fontFamily: root.contentFontFamily
-            onPicked: function(event) { root.openEvent(event) }
-            onJoined: function(url) { root.join(url) }
             onDaysChosen: function(days) { root.persistSettings({ agendaDays: days }) }
-          }
-
-          EventForm {
-            id: eventForm
-            visible: root.view === "event"
-            width: parent.width
-            texts: strings
-            calendars: root.writableCalendars
-            allCalendars: root.allCalendars
-            people: root.people
-            dateLocale: root.labelLocale
-            weekStart: root.weekStart
-            busy: helper.busy
-            foreground: root.contentForeground
-            fontFamily: root.contentFontFamily
-            onClosed: root.goBack()
-            onSaved: function(calendar, uid, fields) {
-              root.changeEvent(uid === "" ? ["create", calendar] : ["update", calendar, uid], fields)
-            }
-            onDeleted: function(calendar, uid, notify) { root.changeEvent(["delete", calendar, uid], { notify: notify }) }
-            onAnswered: function(calendar, uid, answer) { root.changeEvent(["answer", calendar, uid], { answer: answer }) }
-            onJoined: function(url) { root.join(url) }
-          }
-
-          CalendarsView {
-            id: calendarsView
-            visible: root.view === "calendars"
-            width: parent.width
-            texts: strings
-            list: root.allCalendars
-            busy: helper.busy
-            signingIn: onlineHelper.busy
-            syncing: syncProc.running
-            missing: root.missingPackages
-            keyringRuns: root.keyringRuns
-            books: root.books
-            reading: contactsHelper.busy
-            onBookChosen: function(id) { contactsHelper.run(["contacts.py", "default"], id, root.keepPeople) }
-            onInstallRequested: root.checkPackages("install")
-            foreground: root.contentForeground
-            fontFamily: root.contentFontFamily
-
-            function tell(answer, success) {
-              askPrimary = answer.error === "primary-password"
-              noticeIsError = !!answer.error && !askPrimary
-              notice = askPrimary ? "" : answer.error ? strings.t("error." + answer.error, strings.t("error.failed")) : success
-              root.focusPanel()
-            }
-            onSwitched: function(id, on) {
-              root.changeCalendars([on ? "enable" : "disable", id], "", function(answer) {
-                calendarsView.tell(answer, "")
-                if (on && !answer.error) root.syncCalendars(60)
-              })
-            }
-            onPasswordEntered: function(id, password) {
-              root.changeCalendars(["set-password", id], password, function(answer) {
-                calendarsView.tell(answer, strings.t("passwordChanged"))
-                if (answer.error) return
-                calendarsView.asking = ""
-                root.syncCalendars(0)
-              })
-            }
-            onRenamed: function(id, name, account) {
-              root.changeCalendars([account ? "rename-account" : "rename", id], name, function(answer) {
-                calendarsView.tell(answer, "")
-                if (!answer.error) calendarsView.asking = ""
-              })
-            }
-            onSyncRequested: root.syncCalendars(0)
-            onFindRequested: function(id) {
-              root.changeCalendars(["find", id], "", function(answer) {
-                var count = answer.error ? 0 : answer.calendars.length
-                calendarsView.tell(answer, count === 0 ? strings.t("noneFound") : strings.tn("added", count).arg(Commons.I18n.formatNumber(count)))
-                if (count > 0) root.syncCalendars(0)
-              })
-            }
-            onChanged: function(command) {
-              root.changeCalendars(command, "", function(answer) {
-                calendarsView.tell(answer, "")
-                if (!answer.error) calendarsView.asking = ""
-                if (command[0] === "server" && !answer.error) root.syncCalendars(0)
-              })
-            }
-            refused: root.refusedAccounts
-            onLeftOut: function(account) {
-              root.changeCalendars(["leave-out"], JSON.stringify({ service: account.service, user: account.user }), function(answer) { calendarsView.tell(answer, "") })
-            }
-            removed: root.removedAccounts
-            onAddedBack: function(account) {
-              root.changeCalendars(["add-back"], JSON.stringify({ service: account.service, user: account.user }), function(answer) {
-                var count = answer.error ? 0 : answer.calendars.length
-                calendarsView.tell(answer, strings.tn("added", count).arg(Commons.I18n.formatNumber(count)))
-                if (!answer.error) root.syncCalendars(0)
-              })
-            }
-            onLinkEntered: function(url) {
-              root.changeCalendars(["add"], JSON.stringify({ url: url }), function(answer) {
-                var count = answer.error ? 0 : answer.calendars.length
-                calendarsView.tell(answer, strings.tn("added", count).arg(Commons.I18n.formatNumber(count)))
-                if (answer.error) return
-                calendarsView.adding = ""
-                calendarsView.clearFields()
-                root.syncCalendars(0)
-              })
-            }
-            onOnlineRequested: askOnline(["online"])
-            onSignInRequested: function(id) { askOnline(["sign-in", id]) }
-
-            function askOnline(command) {
-              if (onlineHelper.busy) { onlineHelper.cancel(); return }
-              notice = ""
-              onlineHelper.run(["accounts.py"].concat(command), "", function(answer) {
-                if (answer.error === "cancelled") return
-                root.eventsStale = true
-                root.loadEvents()
-                var count = answer.error ? 0 : answer.calendars.length
-                calendarsView.tell(answer, command[0] === "sign-in" ? "" : strings.tn("added", count).arg(Commons.I18n.formatNumber(count)))
-                if (answer.error) return
-                calendarsView.adding = ""
-                root.syncCalendars(0)
-              })
-            }
-            onImportRequested: function(primary) {
-              root.changeCalendars(primary === "" ? ["import"] : ["import", "--primary-password"], primary, function(answer) {
-                calendarsView.tell(answer, strings.t("imported"))
-                if (!answer.error) calendarsView.adding = ""
-                if (!answer.error) root.syncCalendars(0)
-              })
-            }
           }
         }
       }

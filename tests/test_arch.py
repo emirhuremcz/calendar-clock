@@ -18,7 +18,7 @@ class Arch(unittest.TestCase):
         self.assertEqual(set(system.MODULES), {"dateutil", "requests"})
 
     def test_nothing_of_omarchy(self):
-        for path in [*ARCH.rglob("*.qml"), ARCH / "system.py", ARCH / "calendar-clock"]: self.assertNotRegex(path.read_text(), r"import qs\b|\"omarchy|omarchy-", path.name)
+        for path in [*(p for p in ARCH.rglob("*.qml") if p.parent.name != "test"), ARCH / "system.py", ARCH / "calendar-clock"]: self.assertNotRegex(path.read_text(), r"import qs\b|\"omarchy|omarchy-", path.name)
 
     def test_the_build_has_everything(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -47,7 +47,7 @@ class Arch(unittest.TestCase):
         # Each asks for all that the scripts look for, by that system's name.
         for name, recipe in (("arch", "arch/PKGBUILD"), ("fedora", "rpm/calendar-clock.spec"), ("debian", "deb/control")):
             _, secret, notify, python = system.SYSTEMS[name]; asked = set(re.findall(r"[\w.+-]+", read(recipe)))
-            self.assertLessEqual({"quickshell", "vdirsyncer", "gnome-online-accounts-gtk", secret, notify, python + "dateutil", python + "requests"}, asked, recipe)
+            self.assertLessEqual({"quickshell", "vdirsyncer", "xdg-utils", "gnome-online-accounts-gtk", secret, notify, python + "dateutil", python + "requests"}, asked, recipe)
 
     def test_the_guide_in_every_language(self):
         import json; blocks = lambda path: re.findall(r"```.*?```", path.read_text(), re.S); english = ARCH / "README.md"; codes = {p.stem for p in (CODE / "i18n").glob("*.json")} - {"en"}
@@ -71,6 +71,10 @@ class Arch(unittest.TestCase):
             for _ in range(2): self.assertEqual((run("off"), (mine / "plugins_center").read_text()), (0, f'Some(["x", "{own}"])'))
             (mine / "plugins_center").write_text("None"); self.assertEqual((run("on"), run("off"), run("x")), (1, 0, 2)); (mine / "plugins_wings").write_text(f'Some(([], ["{own}", "b"]))')
             self.assertEqual((run("on"), (mine / "plugins_wings").read_text(), (mine / "plugins_center").read_text()), (0, f'Some(([], ["{ours}", "b"]))', "None"))
+            # What cannot be read or written is not passed off as done.
+            if os.getuid():
+                (mine / "plugins_wings").chmod(0); self.assertEqual(run("off"), 1); (mine / "plugins_wings").chmod(0o644)
+                mine.chmod(0o500); self.assertEqual(run("off"), 1); mine.chmod(0o700); self.assertEqual(run("off"), 0)
 
     def test_whether_a_keyring_runs(self):
         sys.path.insert(0, str(CODE)); import json, packages

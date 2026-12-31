@@ -12,7 +12,7 @@ ubuntu) image=docker.io/library/ubuntu:26.10 install="apt-get update; apt-get in
 esac
 podman run --rm -v "$package:$inside:ro" "$image" bash -c "set -e; export DEBIAN_FRONTEND=noninteractive; { $install; } >/tmp/log 2>&1 || { tail -15 /tmp/log; exit 1; }"'
 cd /usr/share/calendar-clock; echo "scripts: $(python3 -B packages.py)"; python3 -B packages.py | grep -q "\[\]"
-for command in quickshell busctl pgrep calendar-clock; do command -v $command >/dev/null || { echo "no $command"; exit 1; }; done
+for command in quickshell busctl pgrep xdg-open calendar-clock; do command -v $command >/dev/null || { echo "no $command"; exit 1; }; done
 find /usr/lib* -name "libqwayland*.so" | grep -q platforms/ || { echo "no Wayland for Qt"; exit 1; }
 for module in QtQuick/Controls/Basic QtQuick/Layouts QtQuick/Window Quickshell/Wayland; do compgen -G "/usr/lib*/qt6/qml/$module/qmldir" >/dev/null || compgen -G "/usr/lib/*/qt6/qml/$module/qmldir" >/dev/null || { echo "no $module"; exit 1; }; done
 calendar-clock list >/dev/null; echo "installs from nothing, and has all it needs"'

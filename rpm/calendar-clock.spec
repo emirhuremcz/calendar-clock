@@ -9,7 +9,7 @@ URL:            https://github.com/emirhuremcz/calendar-clock
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
 Requires:       bash gnome-online-accounts-gtk libnotify libsecret procps-ng python3 python3-dateutil python3-requests
-Requires:       qt6-qtdeclarative quickshell systemd vdirsyncer
+Requires:       qt6-qtdeclarative quickshell systemd vdirsyncer xdg-utils
 # The clock for KDE's panel; elsewhere a keyring, notifications and a clock to click on.
 Suggests:       plasma-workspace gnome-keyring mako waybar
 

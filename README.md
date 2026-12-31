@@ -100,7 +100,7 @@ for t in tests/test_*.py; do python3 "$t"; done; for t in tests/*.js; do node "$
 ```
 
 The tests use made-up accounts and servers. A few are skipped where `qml6`, Quickshell or Omarchy is missing, and say so.
-The whole window with real clicks is tried by `arch/test/run`, on Arch, Fedora and Debian, from the package itself; it needs `podman`. The screens know Omarchy only through `kit/`, and the scripts through
+Omarchy's window with real clicks is tried by `arch/test/omarchy`, the other one by `arch/test/run`, on Arch, Fedora and Debian, from the package itself; it needs `podman`. The screens know Omarchy only through `kit/`, and the scripts through
 `system.py`.
 
 ## License

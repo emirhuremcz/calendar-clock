@@ -5,7 +5,7 @@ ARG BASE=trixie
 ENV DEBIAN_FRONTEND=noninteractive
 # Debian 13 has Quickshell in its backports.
 RUN if [ "$BASE" = trixie ]; then echo 'deb http://deb.debian.org/debian trixie-backports main' >/etc/apt/sources.list.d/backports.list; fi \
- && apt-get update && apt-get install -y --no-install-recommends ca-certificates quickshell qt6-wayland vdirsyncer python3-dateutil python3-requests libsecret-tools libnotify-bin gnome-online-accounts-gtk procps systemd \
+ && apt-get update && apt-get install -y --no-install-recommends ca-certificates quickshell qt6-wayland vdirsyncer python3-dateutil python3-requests libsecret-tools libnotify-bin gnome-online-accounts-gtk procps systemd xdg-utils \
       qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window
 RUN apt-get install -y --no-install-recommends sway foot grim jq libgl1-mesa-dri gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk wtype bc python3-pywayland libwayland-dev pkgconf fonts-dejavu radicale openssl \
       python3-cryptography mako-notifier locales dbus dbus-user-session curl git libcap2-bin

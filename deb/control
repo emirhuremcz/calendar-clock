@@ -5,7 +5,7 @@ Maintainer: emirhuremcz <259421230+emirhuremcz@users.noreply.github.com>
 Section: utils
 Priority: optional
 Homepage: https://github.com/emirhuremcz/calendar-clock
-Depends: bash, gnome-online-accounts-gtk, libnotify-bin, libsecret-tools, procps, python3 (>= 3.12), python3-dateutil, python3-requests, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qt6-wayland, quickshell, systemd, vdirsyncer
+Depends: bash, gnome-online-accounts-gtk, libnotify-bin, libsecret-tools, procps, python3 (>= 3.12), python3-dateutil, python3-requests, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qt6-wayland, quickshell, systemd, vdirsyncer, xdg-utils
 Suggests: plasma-workspace, gnome-keyring, mako-notifier, waybar
 Description: calendar for KDE, Sway and others, both ways
  Your calendars one click away, with reminders, repeating events and guests:

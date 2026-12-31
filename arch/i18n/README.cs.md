@@ -62,7 +62,7 @@ Sestavte si balíček sami, pod vlastním uživatelem, přesně z commitu verze 
 sudo pacman -S --needed base-devel git
 git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
-git checkout --detach e6ff9b9f6e7d19e2ac7cd105cb16b93fc83081a4
+git checkout --detach c2d67f13bcde01086e7ec60f1b4ac31e5c0cd776
 arch/package .
 sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```
@@ -133,6 +133,14 @@ Pokud okno Online Accounts zůstane po přihlášení otevřené, zavřete ho; k
 | `theme` | vlastní vzhled, cokoli z `background`, `foreground`, `accent`, `urgent`, `dark`, `font`, `fontSize`, `radius` a `animations`, například `{"dark": true, "accent": "#d79921"}` |
 
 Data a časy se řídí podle `LC_TIME`.
+
+## Aktualizace
+
+Novější balíček nainstalujte stejně. Do dalšího přihlášení běží ještě stará verze, nebo do:
+
+```bash
+calendar-clock stop; calendar-clock start
+```
 
 ## Odebrání
 

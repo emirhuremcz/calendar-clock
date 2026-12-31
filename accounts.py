@@ -528,11 +528,13 @@ def pick_up():
         failed = {(n["service"], n["user"]) for n in kept["refused"]}
         here = {online_key(e) for e in load_config()["calendars"] if store.online(e)}
         for key in sorted(set(there) - here - left_out):
-            if there[key]["expired"] or key in failed and tried(key) == fingerprint(key):
+            before = tried(key) if key in failed else None
+            if there[key]["expired"] or before is not None and before == fingerprint(key):
                 continue
             found, reason = take(key)
             added += found
-            if reason is not None and str(reason) not in ("no-answer", "already-here"):
+            # Where no keyring keeps what was refused it is tried again each time, but said only once.
+            if reason is not None and str(reason) not in ("no-answer", "already-here") and before != "":
                 refused.append(key[1])
     for title, text in ([(words.t("notify.account"), words.t("added", count=len(added)))] if added else []) + [(words.t("notify.signIn"), html.escape(user, quote=False)) for user in refused]:
         system.notify(title, text)

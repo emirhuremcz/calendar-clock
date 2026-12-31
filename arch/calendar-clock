@@ -50,12 +50,15 @@ cosmic)
     for folder in "${folders[@]}"; do [[ -f $folder/$place/$part ]] && { usual=$folder/$place/$part; break; }; done
     file=$mine; [[ -f $file ]] || file=$usual
     [[ -n $file ]] || continue
+    [[ -r $file ]] || { echo "calendar-clock: $file cannot be read, so COSMIC's panel stays as it is" >&2; exit 1; }
     text=$(<"$file")
     [[ $text == *"\"$to\""* ]] && placed=1
     [[ $text == *"\"$from\""* ]] || continue
     # Written beside it and moved: the panel reads it the moment it changes.
-    mkdir -p "${mine%/*}" && printf '%s' "${text//"\"$from\""/"\"$to\""}" >"$mine.new" && mv "$mine.new" "$mine" && placed=1
+    mkdir -p "${mine%/*}" && printf '%s' "${text//"\"$from\""/"\"$to\""}" >"$mine.new" && mv "$mine.new" "$mine" || { echo "calendar-clock: $mine cannot be written" >&2; exit 1; }
+    placed=1
   done
+  [[ -n $placed || $2 == on ]] || echo "calendar-clock: this clock is not in COSMIC's panel, and neither is COSMIC's own" >&2
   [[ -n $placed || $2 == off ]] || { echo "calendar-clock: COSMIC's clock is not in its panel. Add Calendar Clock in COSMIC's settings, with the panel's applets." >&2; exit 1; } ;;
 autostart)
   case ${2:-} in

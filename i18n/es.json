@@ -40,10 +40,7 @@
   "repeat.yearly": "Cada año",
   "repeat.custom": "Personalizado",
   "remind.start": "Al empezar",
-  "remind.days": {
-    "one": "%1 día",
-    "other": "%1 días"
-  },
+  "remind.days": "%1 d",
   "remind.sameDay": "El mismo día a las %1",
   "remind.dayBefore": "El día antes a las %1",
   "remind.daysBefore": "%1 días antes a las %2",

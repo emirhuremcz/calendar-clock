@@ -42,12 +42,8 @@
   "repeat.yearly": "Каждый год",
   "repeat.custom": "Своё",
   "remind.start": "В начале",
-  "remind.days": {
-    "one": "%1 день",
-    "few": "%1 дня",
-    "many": "%1 дней",
-    "other": "%1 дней"
-  },
+  "remind.short": "%1 м",
+  "remind.days": "%1 д",
   "remind.sameDay": "В тот же день в %1",
   "remind.dayBefore": "Накануне в %1",
   "remind.daysBefore": "За %1 дн. в %2",

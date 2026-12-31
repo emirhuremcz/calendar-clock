@@ -40,10 +40,7 @@
   "repeat.yearly": "Jährlich",
   "repeat.custom": "Eigene",
   "remind.start": "Zu Beginn",
-  "remind.days": {
-    "one": "%1 Tag",
-    "other": "%1 Tage"
-  },
+  "remind.days": "%1 T",
   "remind.sameDay": "Am selben Tag %1",
   "remind.dayBefore": "Am Vortag %1",
   "remind.daysBefore": "%1 Tage vorher %2",

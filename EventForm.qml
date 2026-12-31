@@ -142,8 +142,8 @@ Column {
       return days === 1 ? texts.t("remind.dayBefore").arg(time) : texts.t("remind.daysBefore").arg(number(days)).arg(time)
     }
     if (minutes === 0) return texts.t("remind.start")
-    if (minutes % 1440 === 0) return texts.tn("remind.days", minutes / 1440).arg(number(minutes / 1440))
-    return minutes % 60 === 0 ? texts.t("remind.hours").arg(number(minutes / 60)) : texts.t("remind.minutes").arg(number(minutes))
+    if (minutes % 1440 === 0) return texts.t("remind.days").arg(number(minutes / 1440))
+    return minutes % 60 === 0 ? texts.t("remind.hours").arg(number(minutes / 60)) : texts.t("remind.short").arg(number(minutes))
   }
 
   function values() {
@@ -571,7 +571,7 @@ Column {
     Label { text: form.texts.t("reminders") }
     Flow {
       width: form.fieldWidth
-      spacing: Theme.space(6)
+      spacing: Theme.space(3)  // all of them in one row, in every language
       Repeater {
         model: Events.reminderChoices(form.allDay, form.keptReminders).filter(function(m) { return !form.googleGuests || m >= 0 })
         Button {

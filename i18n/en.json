@@ -42,10 +42,8 @@
   "remind.start": "At start",
   "remind.minutes": "%1 min",
   "remind.hours": "%1 h",
-  "remind.days": {
-    "one": "%1 day",
-    "other": "%1 days"
-  },
+  "remind.short": "%1 m",
+  "remind.days": "%1 d",
   "remind.sameDay": "Same day %1",
   "remind.dayBefore": "Day before %1",
   "remind.daysBefore": "%1 days before %2",

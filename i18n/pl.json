@@ -42,12 +42,7 @@
   "repeat.yearly": "Co rok",
   "repeat.custom": "Własne",
   "remind.start": "Na początku",
-  "remind.days": {
-    "one": "%1 dzień",
-    "few": "%1 dni",
-    "many": "%1 dni",
-    "other": "%1 dni"
-  },
+  "remind.days": "%1 d",
   "remind.sameDay": "Tego samego dnia o %1",
   "remind.dayBefore": "Dzień wcześniej o %1",
   "remind.daysBefore": "%1 dni wcześniej o %2",

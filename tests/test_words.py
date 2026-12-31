@@ -8,7 +8,7 @@ CODE = Path(__file__).parent.parent; sys.path.insert(0, str(CODE))
 import events, reminders, system, words
 
 ALL = {p.stem: json.loads(p.read_text()) for p in (CODE / "i18n").glob("*.json")}
-SAME = {"kind.google", "kind.caldav", "kind.webdav", "kind.nextcloud", "kind.microsoft", "bookCount", "remind.minutes", "remind.hours"}  # may stay as in English
+SAME = {"kind.google", "kind.caldav", "kind.webdav", "kind.nextcloud", "kind.microsoft", "bookCount", "remind.minutes", "remind.hours", "remind.short", "remind.days"}  # may stay as in English
 marks = lambda text: sorted(set(re.findall(r"%\d", text)))
 said = lambda code: mock.patch.object(system, "language", lambda: code)
 

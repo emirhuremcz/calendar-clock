@@ -197,7 +197,7 @@ function joinRule(rule, until) {
 
 // Minutes before the start; on a whole day -540 is nine that morning.
 function reminderChoices(allDay, chosen) {
-  var list = allDay ? [-540, 900, 9540] : [0, 5, 15, 30, 60, 120, 1440]
+  var list = allDay ? [-540, 900, 9540] : [0, 5, 15, 30, 60, 120, 1440, 10080]
   for (var i = 0; i < chosen.length; i++) if (list.indexOf(chosen[i]) < 0) list.push(chosen[i])
   return list.sort(function(a, b) { return a - b })
 }

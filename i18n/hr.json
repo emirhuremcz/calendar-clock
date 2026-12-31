@@ -41,11 +41,7 @@
   "repeat.yearly": "Svake godine",
   "repeat.custom": "Prilagođeno",
   "remind.start": "Na početku",
-  "remind.days": {
-    "one": "%1 dan",
-    "few": "%1 dana",
-    "other": "%1 dana"
-  },
+  "remind.days": "%1 d",
   "remind.sameDay": "Isti dan u %1",
   "remind.dayBefore": "Dan prije u %1",
   "remind.daysBefore": "%1 dana prije u %2",

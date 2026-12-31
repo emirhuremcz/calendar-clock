@@ -40,10 +40,7 @@
   "repeat.yearly": "Tous les ans",
   "repeat.custom": "Personnalisé",
   "remind.start": "Au début",
-  "remind.days": {
-    "one": "%1 jour",
-    "other": "%1 jours"
-  },
+  "remind.days": "%1 j",
   "remind.sameDay": "Le jour même à %1",
   "remind.dayBefore": "La veille à %1",
   "remind.daysBefore": "%1 jours avant à %2",

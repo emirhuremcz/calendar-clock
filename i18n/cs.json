@@ -41,11 +41,7 @@
   "repeat.yearly": "Každý rok",
   "repeat.custom": "Vlastní",
   "remind.start": "Na začátku",
-  "remind.days": {
-    "one": "%1 den",
-    "few": "%1 dny",
-    "other": "%1 dní"
-  },
+  "remind.days": "%1 d",
   "remind.sameDay": "Tentýž den v %1",
   "remind.dayBefore": "Den předem v %1",
   "remind.daysBefore": "%1 dní předem v %2",

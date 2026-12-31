@@ -68,7 +68,7 @@ Build the package yourself, as your own user, from the exact commit of version 2
 sudo pacman -S --needed base-devel git
 git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
-git checkout --detach c2d67f13bcde01086e7ec60f1b4ac31e5c0cd776
+git checkout --detach d51160b738b5159184808453ff69cc88ed666918
 arch/package .
 sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```

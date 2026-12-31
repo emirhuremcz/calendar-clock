@@ -62,7 +62,7 @@ sudo apt install ./calendar-clock_2.1.0-1_all.deb
 sudo pacman -S --needed base-devel git
 git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
-git checkout --detach 9387cf45dec8b371a300edfb9ad0ff090a1f91ee
+git checkout --detach e6ff9b9f6e7d19e2ac7cd105cb16b93fc83081a4
 arch/package .
 sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```

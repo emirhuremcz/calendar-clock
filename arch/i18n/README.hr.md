@@ -62,7 +62,7 @@ Sami izgradite paket, kao svoj korisnik, iz točnog commita inačice 2.1.0:
 sudo pacman -S --needed base-devel git
 git clone https://github.com/emirhuremcz/calendar-clock.git
 cd calendar-clock
-git checkout --detach d51160b738b5159184808453ff69cc88ed666918
+git checkout --detach 71fb0c2ed611a35cdc6f3365ae9287b9cb3dc94b
 arch/package .
 sudo pacman -U calendar-clock-2.1.0-1-any.pkg.tar.zst
 ```

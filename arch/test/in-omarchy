@@ -26,6 +26,9 @@ echo "$(day 20) right" >&7; sleep 0.8; echo "$(day 9) -" >&7; sleep 0.6; shot 5c
 echo "$(day 20) right" >&7; sleep 0.8; set -- $(day 20); echo "$(($1 + 30)) $(($2 + 25)) -" >&7; sleep 0.6; shot 5d-stays; click $(($1 + 40)) $(($2 + 18)) 1.2; type "Bakery"; type -M ctrl -k Return -m ctrl; until_there "SUMMARY:Bakery" 1 "the right button adds an event"
 is "on that day" "$(cat "$(grep -rl "SUMMARY:Bakery" ~/dav --include="*.ics" --exclude-dir=.Radicale.cache | head -1)" | grep -oE "^DTSTART.*$(date +%Y%m)20T" | wc -l)" 1
 click 869 58; shot 6-agenda; type -k Escape; click 891 58 1.5; shot 7-calendars; type -k Escape; is "escape goes back from a page" "$(bar state)" open
+for i in {1..8}; do (cd /src; python3 -B cli.py add "Number $i" --start "$(date +%Y-%m)-10T$((i + 8)):00" --no-sync >/dev/null); done; type -k Escape; type -k Escape
+export SWAYSOCK=$(ls $XDG_RUNTIME_DIR/sway-ipc.* | head -1); swaymsg -q output HEADLESS-1 mode 1280x640; sleep 1; bar open; sleep 2; part() { grim -g "370,32 540x390" - | md5sum; }; low() { echo "$1 $(($2 * 900 / 640)) ${3:-}" >&7; sleep 0.8; }
+set -- $(day 10); low $1 $2; low 640 540 -; shot 8-low; before=$(part); for i in 1 2 3; do low 640 540 wheel; done; shot 9-turned; is "on a low screen the list gives way, and only it turns" "$([[ $before == "$(part)" ]] && echo same) $(cmp -s /out/8-low.png /out/9-turned.png || echo turned)" "same turned"
 type -k Escape; is "then closes the day" "$(bar state)" open; type -k Escape; is "and then the window" "$(bar state)" closed
 wrong=$(grep -E "@app/.*(Error|Unable|undefined)|@shell.*(Error|Unable)" /out/log | sort | uniq -c); [[ -z $wrong ]] && ok "no complaints" || bad "complaints: $wrong"
 [[ ! -s /tmp/bad ]]

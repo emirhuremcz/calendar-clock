@@ -8,4 +8,4 @@ theme=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/theme; look=$(mktemp
 podman build -q -t calendar-clock-arch -f "$here/Containerfile" "$here" >/dev/null || exit 1
 podman run --rm --network none -v "$src:/src:ro" -v "$shell:/omarchy:ro" -v "$look:/look:ro" -v "$out:/out" calendar-clock-arch bash -c '
   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout /srv/key.pem -out /srv/cert.pem 2>/dev/null
-  chmod 644 /srv/key.pem; trust anchor /srv/cert.pem; exec timeout 100 su ana -c "dbus-run-session -- bash /src/arch/test/in-omarchy" 2>/out/noise.log'
+  chmod 644 /srv/key.pem; trust anchor /srv/cert.pem; exec timeout 180 su ana -c "dbus-run-session -- bash /src/arch/test/in-omarchy" 2>/out/noise.log'

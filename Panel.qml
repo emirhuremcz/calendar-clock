@@ -861,6 +861,7 @@ Panel {
 
           DayList {
             width: parent.width
+            room: panel.fittedContentHeight(100000) - panel.verticalContentInset - y
             texts: strings
             events: cal.eventsByDay[cal.viewDay] || []
             calendars: cal.calendars

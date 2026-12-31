@@ -12,6 +12,7 @@ Column {
   property var dateLocale
   property color foreground
   property string fontFamily
+  property real room: Infinity  // how high all of this may be; the list gives way
   default property alias tools: corner.data  // the button that adds an event, in the desktop's own look
   signal picked(var event)
   signal joined(string url)
@@ -23,6 +24,7 @@ Column {
   Rectangle { width: parent.width; height: 1; color: Qt.alpha(list.foreground, 0.15) }
 
   Item {
+    id: head
     width: parent.width
     height: Math.max(Theme.space(30), corner.height)
 
@@ -48,8 +50,8 @@ Column {
   Flickable {
     id: scroll
     width: parent.width
-    // Five and a half events, so that one sees there are more.
-    height: Math.min(contentHeight, Theme.space(265))
+    // Five and a half events, so that one sees there are more; on a low screen fewer, but never less than two.
+    height: Math.min(contentHeight, Theme.space(265), Math.max(Theme.space(105), list.room - head.height - 1 - 2 * list.spacing))
     contentHeight: day.height
     clip: true
     boundsBehavior: Flickable.StopAtBounds

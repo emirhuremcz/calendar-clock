@@ -89,6 +89,7 @@ for i in {1..8}; do calendar-clock add "Number $i" --start "$(date +%Y-%m)-19T$(
 calendar-clock show; sleep 1; click $(day 19) 1; part() { grim -g "$1" - | md5sum; }; wheel() { echo "640 560 wheel" >&7; sleep 0.8; }
 echo "640 560 -" >&7; sleep 0.4; shot 9-many; month1=$(part "370,20 530x340") first=$(part "370,430 500x250"); wheel; shot 9-turned; second=$(part "370,430 500x250"); wheel; wheel
 is "the wheel turns the day's list, not the month" "$([[ $first != "$second" ]] && echo turned) $([[ $month1 == "$(part "370,20 530x340")" ]] && echo same)" "turned same"
+swaymsg -q output HEADLESS-1 mode 1280x640; sleep 1; for i in 1 2 3; do echo "640 703 wheel" >&7; sleep 0.8; done; shot 9-low; is "on a low screen the list gives way" "$([[ $month1 == "$(part "370,20 530x340")" ]] && echo same)" same; swaymsg -q output HEADLESS-1 mode 1280x900; sleep 1
 type -k Escape; low=$(part "370,430 500x250"); is "escape closes the day first" "$(window) $([[ $low != "$second" ]] && echo gone)" "month gone"
 # Only some desktops name their accent, COSMIC for one; Sway does not, so its answer is played here.
 mkdir -p ~/fake; printf '#!/bin/bash\n[[ $* == *accent-color* ]] && exec cat ~/accent\nexec /usr/bin/busctl "$@"\n' >~/fake/busctl; chmod +x ~/fake/busctl

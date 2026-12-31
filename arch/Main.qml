@@ -11,6 +11,7 @@ FocusScope {
 
   property bool opened: false
   property int agendaDays: 7
+  property real room: Infinity  // the highest it can be without scrolling
   property var weekStartSetting: null  // 0 is Sunday; null follows the language
   signal settingChanged(string name, var value)
   signal closeRequested()
@@ -202,6 +203,7 @@ FocusScope {
 
     DayList {
       width: parent.width
+      room: root.room - y - (cal.trouble !== "" ? Theme.space(30) : 0)
       texts: strings
       events: cal.eventsByDay[cal.viewDay] || []
       calendars: cal.calendars

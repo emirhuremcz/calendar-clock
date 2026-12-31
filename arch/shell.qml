@@ -88,6 +88,7 @@ ShellRoot {
           id: main
           width: parent.width
           height: implicitHeight
+          room: window.height - 2 * card.gap - Theme.space(36)
           focus: true
           opened: shell.open
           agendaDays: [1, 7, 30].indexOf(shell.settings.agendaDays) >= 0 ? shell.settings.agendaDays : 7

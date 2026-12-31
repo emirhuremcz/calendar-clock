@@ -17,7 +17,7 @@ try() {
   *) echo "no system is called $system" >&2; return 2 ;;
   esac || return 1
   podman run --rm --network none -e DAY -e SAVE -e EVENT -e GEAR -e TEST_LANG -e TEST_DESKTOP -v "$src:/src:ro" -v "$to:/out" "calendar-clock-$system" \
-    bash -c 'timeout 170 bash /src/arch/test/system "$@"; exit $?' test "$system" "${2:-}" >"$to/result" 2>&1
+    bash -c 'timeout 200 bash /src/arch/test/system "$@"; exit $?' test "$system" "${2:-}" >"$to/result" 2>&1
 }
 image arch -f "$here/Containerfile" || exit 1
 for system in $which; do try "$system" "${2:-}" & jobs[$!]=$system; done

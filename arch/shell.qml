@@ -10,6 +10,9 @@ import "kit"
 ShellRoot {
   id: shell
 
+  // An update changes these files while they run. Loading them again on the spot makes quickshell crash later on.
+  Component.onCompleted: Quickshell.watchFiles = false
+
   property bool open: false
   property var place: ({})  // where KDE's widget says it is
   readonly property var settings: { try { var found = JSON.parse(file.text() || "{}"); return found && typeof found === "object" && !Array.isArray(found) ? found : ({}) } catch (e) { return ({}) } }

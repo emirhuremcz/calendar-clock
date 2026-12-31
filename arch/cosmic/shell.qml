@@ -7,6 +7,8 @@ import Quickshell.Io
 ShellRoot {
   id: root
 
+  Component.onCompleted: Quickshell.watchFiles = false  // as in ../shell.qml
+
   property date now: new Date()
   // COSMIC's own clock settings, so that it reads the same as before.
   readonly property string settings: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/cosmic/com.system76.CosmicAppletTime/v1/"

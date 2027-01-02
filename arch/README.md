@@ -35,11 +35,15 @@ Calendar Clock never switches it on for you. Bitwarden does not take its place, 
 
 ## Install
 
+On Fedora and Debian, `sha256sum` first checks that the download is the very package of version 2.1.0. If it is not, nothing is
+installed.
+
 ### Fedora 44 or newer
 
 ```bash
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
+echo '084d67a4f1dcd02310da9e71046e42f6c554314f8db6dbe42bfc44140bc596fc  calendar-clock-2.1.0-1.noarch.rpm' | sha256sum -c &&
+  sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 The package is not signed, so `dnf` says that it skipped that check, and plain `rpm` may refuse it.
@@ -52,7 +56,8 @@ Debian 13 has Quickshell, which draws the window, in its backports. Skip the fir
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
-sudo apt install ./calendar-clock_2.1.0-1_all.deb
+echo 'a27eef489eed3e6b29ffb56b0daef4bbbddcad41a9bd689133f4197488a40140  calendar-clock_2.1.0-1_all.deb' | sha256sum -c &&
+  sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Then sign out and in again**, before you add an account. This may have brought a new keyring, which opens with your

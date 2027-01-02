@@ -30,11 +30,14 @@ Calendar Clock ga nikad ne uključuje umjesto vas. Bitwarden ga ne zamjenjuje, i
 
 ## Instalacija
 
+Na Fedori i Debianu `sha256sum` prvo provjerava je li preuzeta datoteka upravo paket verzije 2.1.0. Ako nije, ništa se ne instalira.
+
 ### Fedora 44 ili novija
 
 ```bash
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
+echo '084d67a4f1dcd02310da9e71046e42f6c554314f8db6dbe42bfc44140bc596fc  calendar-clock-2.1.0-1.noarch.rpm' | sha256sum -c &&
+  sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 Paket nije potpisan, pa `dnf` javlja da je tu provjeru preskočio, a sam `rpm` ga može odbiti.
@@ -47,7 +50,8 @@ Debian 13 ima Quickshell, koji crta prozor, u repozitoriju backports. Na novijim
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
-sudo apt install ./calendar-clock_2.1.0-1_all.deb
+echo 'a27eef489eed3e6b29ffb56b0daef4bbbddcad41a9bd689133f4197488a40140  calendar-clock_2.1.0-1_all.deb' | sha256sum -c &&
+  sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Zatim se odjavite i ponovno prijavite** prije dodavanja računa. Uz paket je možda stigao novi privjesak ključeva, koji se otključava vašom prijavom. Ako se lozinka ni tada ne spremi, odjavite se i prijavite još jednom: prvi put se privjesak tek stvara.

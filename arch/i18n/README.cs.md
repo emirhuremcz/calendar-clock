@@ -30,11 +30,14 @@ Calendar Clock ji za vás nikdy nezapne. Bitwarden ji nenahradí, sám ji použ�
 
 ## Instalace
 
+Na Fedoře a Debianu `sha256sum` nejprve ověří, že stažený soubor je přesně balíček verze 2.1.0. Pokud není, nic se nenainstaluje.
+
 ### Fedora 44 nebo novější
 
 ```bash
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
+echo '084d67a4f1dcd02310da9e71046e42f6c554314f8db6dbe42bfc44140bc596fc  calendar-clock-2.1.0-1.noarch.rpm' | sha256sum -c &&
+  sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 Balíček není podepsaný, proto `dnf` oznámí, že tuto kontrolu přeskočil, a samotné `rpm` ho může odmítnout.
@@ -47,7 +50,8 @@ Debian 13 má Quickshell, který kreslí okno, v backports. Na novějších verz
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
-sudo apt install ./calendar-clock_2.1.0-1_all.deb
+echo 'a27eef489eed3e6b29ffb56b0daef4bbbddcad41a9bd689133f4197488a40140  calendar-clock_2.1.0-1_all.deb' | sha256sum -c &&
+  sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Potom se odhlaste a znovu přihlaste**, než přidáte účet. S balíčkem mohla přijít nová klíčenka, která se otevírá vaším přihlášením. Pokud se heslo ani pak neuloží, odhlaste se a přihlaste ještě jednou: napoprvé se klíčenka teprve vytváří.

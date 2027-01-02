@@ -30,11 +30,14 @@ Calendar Clock никогда не включает её за вас. Bitwarden 
 
 ## Установка
 
+В Fedora и Debian `sha256sum` сначала проверяет, что загруженный файл — именно пакет версии 2.1.0. Если это не так, ничего не устанавливается.
+
 ### Fedora 44 или новее
 
 ```bash
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
+echo '084d67a4f1dcd02310da9e71046e42f6c554314f8db6dbe42bfc44140bc596fc  calendar-clock-2.1.0-1.noarch.rpm' | sha256sum -c &&
+  sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 Пакет не подписан, поэтому `dnf` сообщает, что пропустил эту проверку, а сам `rpm` может его отклонить.
@@ -47,7 +50,8 @@ sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
-sudo apt install ./calendar-clock_2.1.0-1_all.deb
+echo 'a27eef489eed3e6b29ffb56b0daef4bbbddcad41a9bd689133f4197488a40140  calendar-clock_2.1.0-1_all.deb' | sha256sum -c &&
+  sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Затем выйдите из сеанса и войдите снова**, прежде чем добавлять учётную запись. Вместе с пакетом могла установиться новая связка ключей, которая открывается при входе. Если пароль всё ещё не сохраняется, выйдите и войдите ещё раз: в первый раз она только создаётся.

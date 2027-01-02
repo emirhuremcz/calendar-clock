@@ -30,11 +30,14 @@ O Calendar Clock nunca o liga por si. O Bitwarden não o substitui, ele próprio
 
 ## Instalação
 
+No Fedora e no Debian, o `sha256sum` verifica primeiro se o ficheiro transferido é exatamente o pacote da versão 2.1.0. Se não for, nada é instalado.
+
 ### Fedora 44 ou mais recente
 
 ```bash
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock-2.1.0-1.noarch.rpm
-sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
+echo '084d67a4f1dcd02310da9e71046e42f6c554314f8db6dbe42bfc44140bc596fc  calendar-clock-2.1.0-1.noarch.rpm' | sha256sum -c &&
+  sudo dnf install ./calendar-clock-2.1.0-1.noarch.rpm
 ```
 
 O pacote não está assinado, por isso o `dnf` avisa que saltou essa verificação e o `rpm` sozinho pode recusá-lo.
@@ -47,7 +50,8 @@ O Debian 13 tem o Quickshell, que desenha a janela, nos backports. Em versões m
 echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
 sudo apt update
 curl -LO https://github.com/emirhuremcz/calendar-clock/releases/download/v2.1.0/calendar-clock_2.1.0-1_all.deb
-sudo apt install ./calendar-clock_2.1.0-1_all.deb
+echo 'a27eef489eed3e6b29ffb56b0daef4bbbddcad41a9bd689133f4197488a40140  calendar-clock_2.1.0-1_all.deb' | sha256sum -c &&
+  sudo apt install ./calendar-clock_2.1.0-1_all.deb
 ```
 
 **Depois termine a sessão e volte a entrar**, antes de adicionar uma conta. Pode ter vindo um novo chaveiro, que se abre com o início da sessão. Se uma palavra-passe ainda não ficar guardada, termine a sessão e entre mais uma vez: a primeira vez apenas o cria.
